@@ -2,12 +2,12 @@
  * Accessibility (suite XC, plan rows UI-A11Y-01…04): axe, labels, keyboard
  * use and how field errors are announced.
  */
-import { expect, test } from "../../fixture/test";
-import { seriousViolations, settle, tabTo, unlabelledControls } from "../../utils/a11y";
+import { expect, test } from "@fixture/test";
+import { seriousViolations, settle, tabTo, unlabelledControls } from "@utils/a11y";
 
 const PUBLIC_PAGES = ["/", "/catalogue", "/cart", "/login", "/register", "/forgot-password", "/reset-password?token=abc"];
 
-test("XC-010 UI-A11Y-01: axe finds no serious or critical violations on any key page, /profile included", async ({ unauthorizedUserApp: app, createdUser, page }) => {
+test("XC-010 axe finds no serious or critical violations on any key page, /profile included", async ({ unauthorizedUserApp: app, createdUser, page }) => {
   const violations: string[] = [];
   for (const path of PUBLIC_PAGES) {
     await settle(page, path);
@@ -22,7 +22,7 @@ test("XC-010 UI-A11Y-01: axe finds no serious or critical violations on any key 
   expect(violations).toEqual([]);
 });
 
-test("XC-009 UI-A11Y-02: every input on every form has an accessible name equal to its visible label", async ({ unauthorizedUserApp: app, createdUser, page }) => {
+test("XC-009 every input on every form has an accessible name equal to its visible label", async ({ unauthorizedUserApp: app, createdUser, page }) => {
   const offenders: string[] = [];
   for (const path of PUBLIC_PAGES) {
     await settle(page, path);
@@ -37,7 +37,7 @@ test("XC-009 UI-A11Y-02: every input on every form has an accessible name equal 
   expect(offenders).toEqual([]);
 });
 
-test("XC-011 UI-A11Y-03: sign in → catalogue → add to cart → cart → sign out works with the keyboard alone, with focus always visible", async ({ unauthorizedUserApp: app, createdUser, page }) => {
+test("XC-011 sign in → catalogue → add to cart → cart → sign out works with the keyboard alone, with focus always visible", async ({ unauthorizedUserApp: app, createdUser, page }) => {
   await app.signIn.open();
 
   await tabTo(page, (el) => el.role === "input" && el.name === "Email address", "the email field");
@@ -67,7 +67,7 @@ test("XC-011 UI-A11Y-03: sign in → catalogue → add to cart → cart → sign
   await app.header.expectGuest();
 });
 
-test("XC-004 UI-A11Y-04: a field the API rejects is aria-invalid and points at its message through aria-describedby", async ({ unauthorizedUserApp: { register }, testData }) => {
+test("XC-004 a field the API rejects is aria-invalid and points at its message through aria-describedby", async ({ unauthorizedUserApp: { register }, testData }) => {
   await register.open();
   await register.fill({ ...testData.user("a11yerr"), password: "short" });
   await register.submit();

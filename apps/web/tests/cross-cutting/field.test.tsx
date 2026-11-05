@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
-import { Field } from "../../components/Field";
+import { Field } from "@/components/Field";
 
 describe("Field", () => {
   it("XC-041: associates the label with the input", () => {

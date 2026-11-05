@@ -5,11 +5,10 @@
  * field — and that nothing was written.
  */
 import request from "supertest";
-import { loginAs } from "../../client/requests";
-import { TestApp, createTestApp } from "../../fixture/app";
-import { createProduct, createUser } from "../../fixture/seed";
-import { expectErrorContract } from "../../utils/http";
-import { withIds } from "../../utils/ids";
+import { TestApp, createTestApp } from "@test/fixture/app";
+import { createProduct, createUser } from "@test/fixture/seed";
+import { expectErrorContract } from "@test/utils/http";
+import { withIds } from "@test/utils/ids";
 
 const PASSWORD = "Password123!";
 
@@ -39,7 +38,7 @@ describe("API validation (VAL)", () => {
 
   describe("POST /auth/register", () => {
     const valid = { email: "ada@example.com", name: "Ada", password: "Abcdefghi1" };
-    const register = (body: object) => app.api.post("/auth/register").send(body);
+    const register = (body: object) => app.api.request({ method: "POST", url: "/auth/register" }).send(body);
 
     it.each(withIds("VAL-026", "VAL-033", INVALID_EMAILS))("%s: registering with the email %j answers 400 against email and creates no account", async (_id, email) => {
       expectRejected(await register({ ...valid, email }), ["email"]);
@@ -81,7 +80,7 @@ describe("API validation (VAL)", () => {
   });
 
   describe("POST /auth/login", () => {
-    const login = (body: object) => app.api.post("/auth/login").send(body);
+    const login = (body: object) => app.api.request({ method: "POST", url: "/auth/login" }).send(body);
 
     it.each(withIds("VAL-084", "VAL-091", INVALID_EMAILS))("%s: signing in with the email %j answers 400 against email", async (_id, email) => {
       expectRejected(await login({ email, password: "anything" }), ["email"]);
@@ -95,7 +94,7 @@ describe("API validation (VAL)", () => {
 
   describe("POST /auth/forgot-password", () => {
     it.each(withIds("VAL-109", "VAL-116", INVALID_EMAILS))("%s: asking for a reset link for %j answers 400 against email and sends nothing", async (_id, email) => {
-      expectRejected(await app.api.post("/auth/forgot-password").send({ email }), ["email"]);
+      expectRejected(await app.api.request({ method: "POST", url: "/auth/forgot-password" }).send({ email }), ["email"]);
       expect(await app.prisma.passwordResetToken.count()).toBe(0);
     });
   });
@@ -105,12 +104,12 @@ describe("API validation (VAL)", () => {
 
     it("VAL-126: a missing or empty token answers 400 against token", async () => {
       for (const body of [{ password: "Abcdefghi1" }, { token: "", password: "Abcdefghi1" }]) {
-        expectRejected(await app.api.post("/auth/reset-password").send(body), ["token"]);
+        expectRejected(await app.api.request({ method: "POST", url: "/auth/reset-password" }).send(body), ["token"]);
       }
     });
 
     it.each(withIds("VAL-127", "VAL-130", PASSWORD_RULES))("%s: a new password with %s answers 400 with %j", async (_id, _case, password, message) => {
-      const res = await app.api.post("/auth/reset-password").send({ token: "a".repeat(64), password });
+      const res = await app.api.request({ method: "POST", url: "/auth/reset-password" }).send({ token: "a".repeat(64), password });
 
       expectRejected(res, ["password"]);
       expect(res.body.fieldErrors.password).toContain(message);
@@ -121,7 +120,7 @@ describe("API validation (VAL)", () => {
     let sam: string[];
     beforeEach(async () => {
       await createUser(app.prisma, { id: "usr_sam", email: "sam@example.com", name: "Sam", password: PASSWORD });
-      sam = (await loginAs(app, "sam@example.com", PASSWORD)).cookies;
+      sam = (await app.state.signIn("sam@example.com", PASSWORD)).cookies;
     });
 
     it.each(withIds("VAL-140", "VAL-144", [
@@ -131,7 +130,7 @@ describe("API validation (VAL)", () => {
       ["a numeric phone", { phone: 380501234567 }, ["phone"]],
       ["an empty name and a short phone", { name: "", phone: "1" }, ["name", "phone"]],
     ]))("%s: %s answers 400 against that field and changes nothing", async (_id, _case, body, fields) => {
-      expectRejected(await app.api.patch("/users/me").set("Cookie", sam).send(body), fields);
+      expectRejected(await app.api.request({ method: "PATCH", url: "/users/me" }).set("Cookie", sam).send(body), fields);
       expect(await app.prisma.user.findUniqueOrThrow({ where: { id: "usr_sam" } })).toMatchObject({ name: "Sam", phone: null });
     });
   });
@@ -141,9 +140,9 @@ describe("API validation (VAL)", () => {
     let sam: string[];
     beforeEach(async () => {
       await createUser(app.prisma, { id: "usr_sam", email: "sam@example.com", password: PASSWORD });
-      sam = (await loginAs(app, "sam@example.com", PASSWORD)).cookies;
+      sam = (await app.state.signIn("sam@example.com", PASSWORD)).cookies;
     });
-    const create = (body: object) => app.api.post("/users/me/addresses").set("Cookie", sam).send(body);
+    const create = (body: object) => app.api.request({ method: "POST", url: "/users/me/addresses" }).set("Cookie", sam).send(body);
 
     it.each(withIds("VAL-157", "VAL-161", ["label", "line1", "city", "postalCode", "country"]))("%s: creating an address with %s missing, empty or blank answers 400 against it and stores nothing", async (_id, field) => {
       const { [field as keyof typeof valid]: _drop, ...missing } = valid;
@@ -162,13 +161,13 @@ describe("API validation (VAL)", () => {
     });
 
     it("VAL-166: patching an address with an empty city or a bad country answers 400 and leaves it as it was", async () => {
-      const created = await create(valid).expect(201);
+      const created = await app.state.addAddress("usr_sam", valid);
 
       expectRejected(
-        await app.api.patch(`/users/me/addresses/${created.body.id}`).set("Cookie", sam).send({ city: "", country: "UKR" }),
+        await app.api.request({ method: "PATCH", url: `/users/me/addresses/${created.id}` }).set("Cookie", sam).send({ city: "", country: "UKR" }),
         ["city", "country"],
       );
-      expect(await app.prisma.address.findUniqueOrThrow({ where: { id: created.body.id } })).toMatchObject({ city: "Kyiv", country: "UA" });
+      expect(await app.prisma.address.findUniqueOrThrow({ where: { id: created.id } })).toMatchObject({ city: "Kyiv", country: "UA" });
     });
   });
 
@@ -183,16 +182,16 @@ describe("API validation (VAL)", () => {
       ["quantity 1.5", { productId: "prd_pen", quantity: 1.5 }, ["quantity"]],
       ["quantity \"two\"", { productId: "prd_pen", quantity: "two" }, ["quantity"]],
     ]))("%s: adding to the cart with %s answers 400 against that field and creates no cart", async (_id, _case, body, fields) => {
-      expectRejected(await app.api.post("/cart/items").send(body), fields);
+      expectRejected(await app.api.request({ method: "POST", url: "/cart/items" }).send(body), fields);
       expect(await app.prisma.cart.count()).toBe(0);
     });
 
     it.each(withIds("VAL-186", "VAL-189", [[-1], [1.5], ["many"], [null]]))("%s: setting a line's quantity to %j answers 400 and leaves the line as it was", async (_id, quantity) => {
-      const added = await app.api.post("/cart/items").send({ productId: "prd_pen", quantity: 2 }).expect(200);
-      const cookie = (added.get("set-cookie") ?? []) as unknown as string[];
+      const guest = await app.state.guestWith(["prd_pen", 2]);
+      const lineId = guest.cart.lines[0].id;
 
-      expectRejected(await app.api.patch(`/cart/items/${added.body.lines[0].id}`).set("Cookie", cookie).send({ quantity }), ["quantity"]);
-      expect((await app.prisma.cartLine.findUniqueOrThrow({ where: { id: added.body.lines[0].id } })).quantity).toBe(2);
+      expectRejected(await app.api.request({ method: "PATCH", url: `/cart/items/${lineId}` }).set("Cookie", guest.cookies).send({ quantity }), ["quantity"]);
+      expect((await app.prisma.cartLine.findUniqueOrThrow({ where: { id: lineId } })).quantity).toBe(2);
     });
   });
 
@@ -207,7 +206,7 @@ describe("API validation (VAL)", () => {
       ["minPrice=9.99", "minPrice"],
       ["maxPrice=cheap", "maxPrice"],
     ]))("%s: ?%s answers 400 against that parameter", async (_id, query, field) => {
-      expectRejected(await app.api.get(`/products?${query}`), [field]);
+      expectRejected(await app.api.request({ method: "GET", url: `/products?${query}` }), [field]);
     });
   });
 
@@ -218,7 +217,7 @@ describe("API validation (VAL)", () => {
       ["JSON null", "null"],
       ["a JSON number", "42"],
     ]))("%s: a body that is %s instead of an object answers 400 in the error contract, never 500", async (_id, _case, body) => {
-      const res = await app.api.post("/auth/register").set("Content-Type", "application/json").send(body);
+      const res = await app.api.request({ method: "POST", url: "/auth/register" }).set("Content-Type", "application/json").send(body);
 
       expect(res.status).toBe(400);
       expectErrorContract(res.body);
@@ -227,12 +226,12 @@ describe("API validation (VAL)", () => {
 
     it("VAL-213: a form-encoded body is validated exactly like JSON, and a text body answers 400 — never 500", async () => {
       const form = await app.api
-        .post("/auth/register")
+        .request({ method: "POST", url: "/auth/register" })
         .set("Content-Type", "application/x-www-form-urlencoded")
         .send("email=nope&name=&password=short");
       expectRejected(form, ["email", "name", "password"]);
 
-      const text = await app.api.post("/auth/login").set("Content-Type", "text/plain").send("hello");
+      const text = await app.api.request({ method: "POST", url: "/auth/login" }).set("Content-Type", "text/plain").send("hello");
       expect(text.status).toBe(400);
       expectErrorContract(text.body);
       expect(await app.prisma.user.count()).toBe(0);

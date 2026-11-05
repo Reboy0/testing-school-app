@@ -9,7 +9,7 @@
  * that the whole database is byte-for-byte what it was before it started.
  */
 import { randomUUID } from "node:crypto";
-import { errorCode, isolated, prisma } from "../../db/isolated";
+import { errorCode, isolated, prisma } from "@test/db/isolated";
 
 describe("users", () => {
   isolated("DB-01: a created user is stored with every field and the USER role by default", async (created) => {

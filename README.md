@@ -68,12 +68,12 @@ on sale. Browse them at http://localhost:3000/catalogue.
 
 ## Documentation
 
-- [`docs/spec.md`](docs/spec.md) — the product specification. Defines what
+- [`docs/spec.md`](https://github.com/Reboy0/testing-school-app/blob/main/docs/spec.md) — the product specification. Defines what
   the application is supposed to do.
-- [`docs/testing-guide.md`](docs/testing-guide.md) — what each test level is
+- [`docs/testing-guide.md`](https://github.com/Reboy0/testing-school-app/blob/main/docs/testing-guide.md) — what each test level is
   for, the exact commands to run them, and how to read a test failure.
-- [`docs/workflow.md`](docs/workflow.md) — the loop for finding a defect,
+- [`docs/workflow.md`](https://github.com/Reboy0/testing-school-app/blob/main/docs/workflow.md) — the loop for finding a defect,
   writing the test that catches it, fixing it, and opening a pull request.
-- [`docs/deployment.md`](docs/deployment.md) — how to deploy the app to Render
+- [`docs/deployment.md`](https://github.com/Reboy0/testing-school-app/blob/main/docs/deployment.md) — how to deploy the app to Render
   with a Neon Postgres database, both on free tiers, and what that free tier
   costs you in cold starts.

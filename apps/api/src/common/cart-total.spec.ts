@@ -1,4 +1,4 @@
-import { cartTotals, lineDiscountCents, lineTotalCents } from "./money";
+import { cartTotals, lineDiscountCents, lineTotalCents } from "@src/common/money";
 
 describe("cart totals", () => {
   const lines = [

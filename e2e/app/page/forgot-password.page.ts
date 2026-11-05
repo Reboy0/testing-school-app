@@ -1,6 +1,6 @@
 import { expect } from "@playwright/test";
-import { RESET_CONFIRMATION } from "../../data";
-import { AppPage } from "../abstractClasses";
+import { RESET_CONFIRMATION } from "@data";
+import { AppPage } from "@app/abstractClasses";
 
 export class ForgotPassword extends AppPage {
   readonly path = "/forgot-password";

@@ -3,14 +3,13 @@
  * title starts with its plan id.
  */
 import { JwtService } from "@nestjs/jwt";
-import request from "supertest";
-import { verifyPassword } from "../../../src/common/crypto.util";
-import { generateToken, hashToken } from "../../../src/common/token.util";
-import { loginAs } from "../../client/requests";
-import { TestApp, createTestApp } from "../../fixture/app";
-import { createUser } from "../../fixture/seed";
-import { attributesOf, cookiePair, cookieValue, expectErrorContract, maxAgeOf, setCookie, setCookies, wait } from "../../utils/http";
-import { clearMail, latestResetToken } from "../../utils/mail";
+import { verifyPassword } from "@src/common/crypto.util";
+import { generateToken, hashToken } from "@src/common/token.util";
+import type { Session } from "@test/arrange/state";
+import { TestApp, createTestApp } from "@test/fixture/app";
+import { createUser } from "@test/fixture/seed";
+import { attributesOf, cookieValue, expectErrorContract, maxAgeOf, setCookie, setCookies, wait } from "@test/utils/http";
+import { clearMail, latestResetToken } from "@test/utils/mail";
 
 const MAILDEV_URL = process.env.MAILDEV_URL ?? "http://localhost:1080";
 const PASSWORD = "Password123!";
@@ -30,14 +29,14 @@ describe("authentication API (A-AUTH)", () => {
     await app.prisma.user.deleteMany();
   });
 
-  const register = (body: Record<string, unknown>) => app.api.post("/auth/register").send(body);
-  const login = (email: string, password: string) => app.api.post("/auth/login").send({ email, password });
-  const refresh = (cookies: string[]) => app.api.post("/auth/refresh").set("Cookie", cookies);
-  const forgot = (email: string) => app.api.post("/auth/forgot-password").send({ email });
+  const register = (body: Record<string, unknown>) => app.api.request({ method: "POST", url: "/auth/register" }).send(body);
+  const login = (email: string, password: string) => app.api.request({ method: "POST", url: "/auth/login" }).send({ email, password });
+  const refresh = (cookies: string[]) => app.api.request({ method: "POST", url: "/auth/refresh" }).set("Cookie", cookies);
+  const forgot = (email: string) => app.api.request({ method: "POST", url: "/auth/forgot-password" }).send({ email });
   const reset = (token: string, password: string) =>
-    app.api.post("/auth/reset-password").send({ token, password });
+    app.api.request({ method: "POST", url: "/auth/reset-password" }).send({ token, password });
 
-  const refreshCookie = (res: request.Response) => [cookiePair(res, "refresh_token")];
+  const refreshOf = (session: Session) => [`refresh_token=${session.refreshToken}`];
 
   async function issueResetToken(email: string): Promise<string> {
     await forgot(email).expect(202);
@@ -47,7 +46,7 @@ describe("authentication API (A-AUTH)", () => {
   describe("registration", () => {
     const body = { email: "new@example.com", name: "New User", password: "Abcdefghi1" };
 
-    it("REG-002 A-AUTH-01: registering with valid details answers 201 with the new account and sets both session cookies", async () => {
+    it("REG-002 registering with valid details answers 201 with the new account and sets both session cookies", async () => {
       const res = await register(body).expect(201);
 
       const user = await app.prisma.user.findUniqueOrThrow({ where: { email: body.email } });
@@ -57,7 +56,7 @@ describe("authentication API (A-AUTH)", () => {
       expect(setCookie(res, "refresh_token")).toBeDefined();
     });
 
-    it("REG-008 A-AUTH-02: a password of exactly 10 characters is accepted and one of 9 is rejected against password", async () => {
+    it("REG-008 a password of exactly 10 characters is accepted and one of 9 is rejected against password", async () => {
       await register({ ...body, password: "Abcdefghi1" }).expect(201);
 
       const res = await register({ ...body, email: "nine@example.com", password: "Abcdefgh1" }).expect(400);
@@ -65,7 +64,7 @@ describe("authentication API (A-AUTH)", () => {
       expect(res.body.fieldErrors.password).toEqual(["Password must be at least 10 characters"]);
     });
 
-    it("REG-009 A-AUTH-03: a password breaking several rules reports every one of them against password", async () => {
+    it("REG-009 a password breaking several rules reports every one of them against password", async () => {
       const res = await register({ ...body, password: "abc" }).expect(400);
 
       expect(res.body.fieldErrors.password).toEqual(
@@ -78,8 +77,8 @@ describe("authentication API (A-AUTH)", () => {
       expect(res.body.fieldErrors.password).toHaveLength(3);
     });
 
-    it("REG-022 A-AUTH-04: registering an email that already exists answers 409, in the same case or in another", async () => {
-      await register(body).expect(201);
+    it("REG-022 registering an email that already exists answers 409, in the same case or in another", async () => {
+      await app.state.register(body);
 
       const same = await register(body).expect(409);
       expect(same.body.code).toBe("EMAIL_TAKEN");
@@ -90,7 +89,7 @@ describe("authentication API (A-AUTH)", () => {
   });
 
   describe("passwords", () => {
-    it("REG-026 A-AUTH-05: no response from register, login, GET /users/me, GET /users/:id or PATCH /users/me carries the password or its hash", async () => {
+    it("REG-026 no response from register, login, GET /users/me, GET /users/:id or PATCH /users/me carries the password or its hash", async () => {
       const registered = await register({ email: "ada@example.com", name: "Ada", password: "Abcdefghi1" }).expect(201);
       const { passwordHash } = await app.prisma.user.findUniqueOrThrow({ where: { email: "ada@example.com" } });
       const signedIn = await login("ada@example.com", "Abcdefghi1").expect(200);
@@ -99,9 +98,9 @@ describe("authentication API (A-AUTH)", () => {
       const responses = [
         registered,
         signedIn,
-        await app.api.get("/users/me").set("Cookie", cookies).expect(200),
-        await app.api.get(`/users/${registered.body.id}`).set("Cookie", cookies).expect(200),
-        await app.api.patch("/users/me").set("Cookie", cookies).send({ name: "Ada L." }).expect(200),
+        await app.api.request({ method: "GET", url: "/users/me" }).set("Cookie", cookies).expect(200),
+        await app.api.request({ method: "GET", url: `/users/${registered.body.id}` }).set("Cookie", cookies).expect(200),
+        await app.api.request({ method: "PATCH", url: "/users/me" }).set("Cookie", cookies).send({ name: "Ada L." }).expect(200),
       ];
 
       for (const res of responses) {
@@ -111,7 +110,7 @@ describe("authentication API (A-AUTH)", () => {
       }
     });
 
-    it("REG-027 A-AUTH-06: the stored user record holds a hash of the password, never the password itself", async () => {
+    it("REG-027 the stored user record holds a hash of the password, never the password itself", async () => {
       await register({ email: "ada@example.com", name: "Ada", password: "Abcdefghi1" }).expect(201);
 
       const { passwordHash } = await app.prisma.user.findUniqueOrThrow({ where: { email: "ada@example.com" } });
@@ -124,7 +123,7 @@ describe("authentication API (A-AUTH)", () => {
   describe("sign-in", () => {
     beforeEach(() => createUser(app.prisma, { id: "usr_sam", email: "sam@example.com", password: PASSWORD }));
 
-    it("LOGIN-005 A-AUTH-07: signing in answers 200 with two HttpOnly cookies that live about 15 minutes and 30 days", async () => {
+    it("LOGIN-005 signing in answers 200 with two HttpOnly cookies that live about 15 minutes and 30 days", async () => {
       const res = await login("sam@example.com", PASSWORD).expect(200);
 
       const access = setCookie(res, "access_token");
@@ -135,22 +134,22 @@ describe("authentication API (A-AUTH)", () => {
       expect(maxAgeOf(refreshToken)).toBe(30 * 24 * 60 * 60);
     });
 
-    it("LOGIN-006 A-AUTH-08: the access cookie from sign-in opens GET /users/me", async () => {
-      const { cookies } = await loginAs(app, "sam@example.com", PASSWORD);
+    it("LOGIN-006 the access cookie from sign-in opens GET /users/me", async () => {
+      const { cookies } = await app.state.signIn("sam@example.com", PASSWORD);
 
-      const res = await app.api.get("/users/me").set("Cookie", cookies).expect(200);
+      const res = await app.api.request({ method: "GET", url: "/users/me" }).set("Cookie", cookies).expect(200);
       expect(res.body.id).toBe("usr_sam");
     });
 
-    it("LOGIN-008 A-AUTH-09: an access token past its expiry is refused with 401", async () => {
+    it("LOGIN-008 an access token past its expiry is refused with 401", async () => {
       const jwt = new JwtService({ secret: process.env.JWT_SECRET });
       const expired = jwt.sign({ sub: "usr_sam", role: "USER", exp: Math.floor(Date.now() / 1000) - 60 });
 
-      const res = await app.api.get("/users/me").set("Cookie", [`access_token=${expired}`]).expect(401);
+      const res = await app.api.request({ method: "GET", url: "/users/me" }).set("Cookie", [`access_token=${expired}`]).expect(401);
       expectErrorContract(res.body);
     });
 
-    it("LOGIN-010 A-AUTH-10: a wrong password for a known email and an unknown email both answer 401 with byte-identical bodies", async () => {
+    it("LOGIN-010 a wrong password for a known email and an unknown email both answer 401 with byte-identical bodies", async () => {
       const wrongPassword = await login("sam@example.com", "WrongPassword1");
       const unknownEmail = await login("nobody@example.com", "WrongPassword1");
 
@@ -159,12 +158,12 @@ describe("authentication API (A-AUTH)", () => {
       expect(unknownEmail.text).toBe(wrongPassword.text);
     });
 
-    it("LOGIN-011 A-AUTH-11: signing in with an empty or invalid body answers 400 in the error contract", async () => {
-      const empty = await app.api.post("/auth/login").send({}).expect(400);
+    it("LOGIN-011 signing in with an empty or invalid body answers 400 in the error contract", async () => {
+      const empty = await app.api.request({ method: "POST", url: "/auth/login" }).send({}).expect(400);
       expectErrorContract(empty.body);
       expect(Object.keys(empty.body.fieldErrors).sort()).toEqual(["email", "password"]);
 
-      const invalid = await app.api.post("/auth/login").send({ email: "not-an-email", password: "" }).expect(400);
+      const invalid = await app.api.request({ method: "POST", url: "/auth/login" }).send({ email: "not-an-email", password: "" }).expect(400);
       expect(invalid.body.code).toBe("VALIDATION_FAILED");
       expect(Object.keys(invalid.body.fieldErrors).sort()).toEqual(["email", "password"]);
     });
@@ -173,40 +172,40 @@ describe("authentication API (A-AUTH)", () => {
   describe("session refresh", () => {
     beforeEach(() => createUser(app.prisma, { id: "usr_sam", email: "sam@example.com", password: PASSWORD }));
 
-    it("LOGIN-017 A-AUTH-12: refreshing with a valid refresh token answers 200 with a different refresh token", async () => {
-      const signedIn = await login("sam@example.com", PASSWORD).expect(200);
+    it("LOGIN-017 refreshing with a valid refresh token answers 200 with a different refresh token", async () => {
+      const session = await app.state.signIn("sam@example.com", PASSWORD);
 
-      const refreshed = await refresh(refreshCookie(signedIn)).expect(200);
-      expect(cookieValue(refreshed, "refresh_token")).not.toBe(cookieValue(signedIn, "refresh_token"));
+      const refreshed = await refresh(refreshOf(session)).expect(200);
+      expect(cookieValue(refreshed, "refresh_token")).not.toBe(session.refreshToken);
       expect(setCookie(refreshed, "access_token")).toBeDefined();
     });
 
-    it("LOGIN-018 A-AUTH-13: refreshing again with the token that was just rotated answers 401", async () => {
-      const signedIn = await login("sam@example.com", PASSWORD).expect(200);
-      await refresh(refreshCookie(signedIn)).expect(200);
+    it("LOGIN-018 refreshing again with the token that was just rotated answers 401", async () => {
+      const session = await app.state.signIn("sam@example.com", PASSWORD);
+      await app.state.refresh(session);
 
-      await refresh(refreshCookie(signedIn)).expect(401);
+      await refresh(refreshOf(session)).expect(401);
     });
 
-    it("LOGIN-019 A-AUTH-14: a refresh token presented after its 30 days are up answers 401", async () => {
-      const signedIn = await login("sam@example.com", PASSWORD).expect(200);
+    it("LOGIN-019 a refresh token presented after its 30 days are up answers 401", async () => {
+      const session = await app.state.signIn("sam@example.com", PASSWORD);
       // Thirty days and a minute pass: move the stored expiry back by that much.
       const row = await app.prisma.refreshToken.findUniqueOrThrow({
-        where: { tokenHash: hashToken(cookieValue(signedIn, "refresh_token")) },
+        where: { tokenHash: hashToken(session.refreshToken) },
       });
       await app.prisma.refreshToken.update({
         where: { id: row.id },
         data: { expiresAt: new Date(row.expiresAt.getTime() - 30 * DAY - MINUTE) },
       });
 
-      await refresh(refreshCookie(signedIn)).expect(401);
+      await refresh(refreshOf(session)).expect(401);
     });
 
-    it("LOGIN-020 A-AUTH-15: an unknown refresh token and no refresh cookie at all both answer 401", async () => {
+    it("LOGIN-020 an unknown refresh token and no refresh cookie at all both answer 401", async () => {
       const unknown = await refresh([`refresh_token=${generateToken()}`]).expect(401);
       expectErrorContract(unknown.body);
 
-      const none = await app.api.post("/auth/refresh").expect(401);
+      const none = await app.api.request({ method: "POST", url: "/auth/refresh" }).expect(401);
       expectErrorContract(none.body);
     });
   });
@@ -214,7 +213,7 @@ describe("authentication API (A-AUTH)", () => {
   describe("password reset", () => {
     beforeEach(() => createUser(app.prisma, { id: "usr_sam", email: "sam@example.com", password: PASSWORD }));
 
-    it("PWD-002 A-AUTH-16: forgot-password → token from the Maildev email → reset-password changes the password", async () => {
+    it("PWD-002 forgot-password → token from the Maildev email → reset-password changes the password", async () => {
       const token = await issueResetToken("sam@example.com");
 
       await reset(token, "BrandNewPass1").expect(204);
@@ -223,9 +222,9 @@ describe("authentication API (A-AUTH)", () => {
       await login("sam@example.com", "BrandNewPass1").expect(200);
     });
 
-    it("PWD-005 A-AUTH-17: a reset token that has been used once is refused the second time, and the password stays as first set", async () => {
-      const token = await issueResetToken("sam@example.com");
-      await reset(token, "BrandNewPass1").expect(204);
+    it("PWD-005 a reset token that has been used once is refused the second time, and the password stays as first set", async () => {
+      const token = await app.state.issueResetToken("sam@example.com");
+      await app.state.redeemResetToken(token, "BrandNewPass1");
 
       const second = await reset(token, "SecondNewPass2");
       expect(second.status).toBe(400);
@@ -235,8 +234,8 @@ describe("authentication API (A-AUTH)", () => {
       await login("sam@example.com", "BrandNewPass1").expect(200);
     });
 
-    it("PWD-006 A-AUTH-18: a reset token redeemed more than 15 minutes after it was issued is refused", async () => {
-      const token = await issueResetToken("sam@example.com");
+    it("PWD-006 a reset token redeemed more than 15 minutes after it was issued is refused", async () => {
+      const token = await app.state.issueResetToken("sam@example.com");
       // Sixteen minutes pass: move the stored expiry back by that much.
       const row = await app.prisma.passwordResetToken.findUniqueOrThrow({ where: { tokenHash: hashToken(token) } });
       await app.prisma.passwordResetToken.update({
@@ -248,25 +247,26 @@ describe("authentication API (A-AUTH)", () => {
       await login("sam@example.com", PASSWORD).expect(200);
     });
 
-    it("PWD-007 A-AUTH-19: a reset token that was never issued is refused", async () => {
+    it("PWD-007 a reset token that was never issued is refused", async () => {
       const res = await reset(generateToken(), "BrandNewPass1").expect(400);
 
       expect(res.body.code).toBe("INVALID_TOKEN");
       await login("sam@example.com", PASSWORD).expect(200);
     });
 
-    it("PWD-011 A-AUTH-20: redeeming a reset token ends every other session: refresh from each one answers 401", async () => {
-      const first = await login("sam@example.com", PASSWORD).expect(200);
-      const second = await login("sam@example.com", PASSWORD).expect(200);
+    it("PWD-011 redeeming a reset token ends every other session: refresh from each one answers 401", async () => {
+      const first = await app.state.signIn("sam@example.com", PASSWORD);
+      const second = await app.state.signIn("sam@example.com", PASSWORD);
+      const token = await app.state.issueResetToken("sam@example.com");
 
-      await reset(await issueResetToken("sam@example.com"), "BrandNewPass1").expect(204);
+      await reset(token, "BrandNewPass1").expect(204);
 
-      await refresh(refreshCookie(first)).expect(401);
-      await refresh(refreshCookie(second)).expect(401);
+      await refresh(refreshOf(first)).expect(401);
+      await refresh(refreshOf(second)).expect(401);
     });
 
-    it("PWD-013 A-AUTH-21: a new password that breaks the AUTH-01 rules is refused against password", async () => {
-      const token = await issueResetToken("sam@example.com");
+    it("PWD-013 a new password that breaks the password rules is refused against password", async () => {
+      const token = await app.state.issueResetToken("sam@example.com");
 
       const res = await reset(token, "weak").expect(400);
       expect(res.body.code).toBe("VALIDATION_FAILED");
@@ -274,7 +274,7 @@ describe("authentication API (A-AUTH)", () => {
       await login("sam@example.com", PASSWORD).expect(200);
     });
 
-    it("PWD-014 A-AUTH-24: forgot-password answers 202 with the same body for a registered and an unregistered address, and sends nothing for the unregistered one", async () => {
+    it("PWD-014 forgot-password answers 202 with the same body for a registered and an unregistered address, and sends nothing for the unregistered one", async () => {
       const unknown = await forgot("nobody@example.com").expect(202);
       await wait(500);
       expect(await app.prisma.passwordResetToken.count()).toBe(0);
@@ -286,7 +286,7 @@ describe("authentication API (A-AUTH)", () => {
       expect(await app.prisma.passwordResetToken.count()).toBe(1);
     });
 
-    it("PWD-016 A-AUTH-25: forgot-password with an invalid email answers 400 against email", async () => {
+    it("PWD-016 forgot-password with an invalid email answers 400 against email", async () => {
       const res = await forgot("not-an-email").expect(400);
 
       expect(res.body.code).toBe("VALIDATION_FAILED");
@@ -297,10 +297,10 @@ describe("authentication API (A-AUTH)", () => {
   describe("sign-out", () => {
     beforeEach(() => createUser(app.prisma, { id: "usr_sam", email: "sam@example.com", password: PASSWORD }));
 
-    it("LOGIN-025 A-AUTH-22: signing out answers 204 and clears both cookies with the attributes they were set with", async () => {
+    it("LOGIN-025 signing out answers 204 and clears both cookies with the attributes they were set with", async () => {
       const signedIn = await login("sam@example.com", PASSWORD).expect(200);
 
-      const res = await app.api.post("/auth/logout").set("Cookie", setCookies(signedIn)).expect(204);
+      const res = await app.api.request({ method: "POST", url: "/auth/logout" }).set("Cookie", setCookies(signedIn)).expect(204);
 
       for (const name of ["access_token", "refresh_token"]) {
         const cleared = setCookie(res, name);
@@ -310,11 +310,11 @@ describe("authentication API (A-AUTH)", () => {
       }
     });
 
-    it("LOGIN-026 A-AUTH-23: a refresh token kept from before sign-out is refused afterwards, because the server revoked it", async () => {
-      const signedIn = await login("sam@example.com", PASSWORD).expect(200);
-      const kept = refreshCookie(signedIn);
+    it("LOGIN-026 a refresh token kept from before sign-out is refused afterwards, because the server revoked it", async () => {
+      const session = await app.state.signIn("sam@example.com", PASSWORD);
+      const kept = refreshOf(session);
 
-      await app.api.post("/auth/logout").set("Cookie", setCookies(signedIn)).expect(204);
+      await app.api.request({ method: "POST", url: "/auth/logout" }).set("Cookie", session.cookies).expect(204);
 
       await refresh(kept).expect(401);
     });
@@ -323,14 +323,14 @@ describe("authentication API (A-AUTH)", () => {
   describe("protected endpoints", () => {
     beforeEach(() => createUser(app.prisma, { id: "usr_sam", email: "sam@example.com", password: PASSWORD }));
 
-    it("LOGIN-009 A-AUTH-26: without a cookie, with a forged JWT, or with a JWT signed by another key, protected endpoints answer 401", async () => {
+    it("LOGIN-009 without a cookie, with a forged JWT, or with a JWT signed by another key, protected endpoints answer 401", async () => {
       const otherKey = new JwtService({ secret: "not-the-server-secret" }).sign({ sub: "usr_sam", role: "USER" });
       const credentials: string[][] = [[], ["access_token=forged.jwt.value"], [`access_token=${otherKey}`]];
       const endpoints = [
-        () => app.api.get("/users/me"),
-        () => app.api.patch("/users/me").send({ name: "X" }),
-        () => app.api.get("/users/me/addresses"),
-        () => app.api.get("/users/usr_sam"),
+        () => app.api.request({ method: "GET", url: "/users/me" }),
+        () => app.api.request({ method: "PATCH", url: "/users/me" }).send({ name: "X" }),
+        () => app.api.request({ method: "GET", url: "/users/me/addresses" }),
+        () => app.api.request({ method: "GET", url: "/users/usr_sam" }),
       ];
 
       for (const cookies of credentials) {

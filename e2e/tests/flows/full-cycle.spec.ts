@@ -2,11 +2,11 @@
  * Whole customer journeys (suite FLOW): the real browser, API and database,
  * each starting from a brand-new visitor and leaving nothing behind.
  */
-import { expect, test } from "../../fixture/test";
-import type { Application } from "../../app";
-import { PRODUCTS } from "../../data";
-import { getCartLines, getUserByEmail } from "../../db";
-import { Tag } from "../../tags";
+import { expect, test } from "@fixture/test";
+import type { Application } from "@app";
+import { PRODUCTS } from "@data";
+import { getCartLines, getUserByEmail } from "@db";
+import { Tag } from "@tags";
 
 const LAMP = PRODUCTS.deskLamp;
 

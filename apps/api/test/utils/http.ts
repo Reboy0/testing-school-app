@@ -47,4 +47,7 @@ export function expectErrorContract(body: unknown): void {
   expect(fieldErrors === null || typeof fieldErrors === "object").toBe(true);
 }
 
+/** A value as it comes back over the wire: dates as ISO strings, undefined fields dropped. */
+export const asJson = <T>(value: T): unknown => JSON.parse(JSON.stringify(value));
+
 export const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));

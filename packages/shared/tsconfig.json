@@ -2,8 +2,19 @@
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
     "outDir": "dist",
-    "rootDir": "src"
+    "rootDir": "src",
+    "baseUrl": ".",
+    "paths": {
+      "#*": [
+        "src/*"
+      ]
+    }
   },
-  "include": ["src"],
-  "exclude": ["**/*.spec.ts", "src/testing"]
+  "include": [
+    "src"
+  ],
+  "exclude": [
+    "**/*.spec.ts",
+    "src/testing"
+  ]
 }

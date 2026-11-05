@@ -5,9 +5,9 @@
 | Версія | 1.0 |
 | Дата | 2026-10-30 |
 | Об'єкт тестування | School App — NestJS API (`apps/api`), Next.js web (`apps/web`), спільний пакет (`packages/shared`) |
-| Оракул | [`docs/spec.md`](spec.md): кожен тест-кейс посилається на ID пункту специфікації |
-| Як запускати тести | [`docs/testing-guide.md`](testing-guide.md) |
-| Процес дефекту | [`docs/workflow.md`](workflow.md) |
+| Оракул | [`docs/spec.md`](https://github.com/Reboy0/testing-school-app/blob/main/docs/spec.md): кожен тест-кейс посилається на ID пункту специфікації |
+| Як запускати тести | [`docs/testing-guide.md`](https://github.com/Reboy0/testing-school-app/blob/main/docs/testing-guide.md) |
+| Процес дефекту | [`docs/workflow.md`](https://github.com/Reboy0/testing-school-app/blob/main/docs/workflow.md) |
 
 ---
 

@@ -1,9 +1,9 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useSession } from "../lib/session";
-import { CartBadge } from "./CartBadge";
-import { ThemeToggle } from "./ThemeToggle";
+import { useSession } from "@/lib/session";
+import { CartBadge } from "@/components/CartBadge";
+import { ThemeToggle } from "@/components/ThemeToggle";
 
 export function SiteHeader() {
   const router = useRouter();

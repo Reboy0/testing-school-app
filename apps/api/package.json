@@ -11,7 +11,8 @@
     "db:reset": "prisma migrate reset --force --skip-generate && tsx prisma/seed.ts",
     "db:seed:catalogue": "tsx prisma/seed-catalogue.ts",
     "db:seed:accounts": "tsx prisma/seed-accounts.ts",
-    "build": "nest build"
+    "build": "nest build",
+    "typecheck": "tsc --noEmit -p ."
   },
   "dependencies": {
     "@nestjs/common": "^11.1.29",
@@ -32,6 +33,7 @@
   "devDependencies": {
     "@faker-js/faker": "9.0.0",
     "@nestjs/cli": "^11.0.10",
+    "@school/common": "workspace:*",
     "@types/cookie-parser": "^1.4.10",
     "@types/express": "^5.0.6",
     "@types/jest": "^29.5.14",

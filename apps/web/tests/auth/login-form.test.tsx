@@ -1,9 +1,9 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { LoginForm } from "../../components/LoginForm";
-import { SessionProvider } from "../../lib/session";
-import { jsonResponse } from "../support/api-stub";
+import { LoginForm } from "@/components/LoginForm";
+import { SessionProvider } from "@/lib/session";
+import { jsonResponse } from "@/tests/support/api-stub";
 
 const push = vi.fn();
 let search = "";

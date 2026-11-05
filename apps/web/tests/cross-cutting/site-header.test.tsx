@@ -1,8 +1,8 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { SiteHeader } from "../../components/SiteHeader";
-import type { UserProfile } from "../../lib/types";
+import { SiteHeader } from "@/components/SiteHeader";
+import type { UserProfile } from "@/lib/types";
 
 const push = vi.fn();
 const signOut = vi.fn().mockResolvedValue(undefined);
@@ -12,11 +12,11 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ push }),
 }));
 
-vi.mock("../../lib/session", () => ({
+vi.mock("@/lib/session", () => ({
   useSession: () => useSessionMock(),
 }));
 
-vi.mock("../../lib/cart", () => ({
+vi.mock("@/lib/cart", () => ({
   useCart: () => ({ cart: { id: null, itemCount: 0, lines: [], subtotalCents: 0, discountCents: 0, payableCents: 0 }, loading: false }),
 }));
 

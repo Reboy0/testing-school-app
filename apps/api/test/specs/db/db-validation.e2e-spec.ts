@@ -7,10 +7,11 @@
  * the database must be byte-identical afterwards — including when Postgres
  * unexpectedly accepts a row it should have refused.
  */
+import { fingerprint } from "@test/db/db-helpers";
 import { randomUUID } from "node:crypto";
 import { Prisma } from "@prisma/client";
-import { errorCode, isolated, prisma } from "../../db/isolated";
-import { withIds } from "../../utils/ids";
+import { errorCode, isolated, prisma } from "@test/db/isolated";
+import { withIds } from "@test/utils/ids";
 
 /** The Postgres SQLSTATE a raw statement failed with, or "accepted". */
 async function sqlState(sql: string, ...values: unknown[]): Promise<string> {
@@ -38,10 +39,10 @@ describe("required columns", () => {
     ["Product.stock", `INSERT INTO "Product" (id, slug, name, description, "priceCents", "imageUrl", stock) VALUES ($1, $1, 'n', '', 100, '/x', NULL)`],
     ["Category.slug", `INSERT INTO "Category" (id, slug, name) VALUES ($1, NULL, 'n')`],
   ]))("%s: NULL in %s is refused by the database", async (_id, _column, sql) => {
-    const before = await import("../../db/db-helpers").then(({ fingerprint }) => fingerprint(prisma));
+    const before = await fingerprint(prisma);
 
     expect(await sqlState(sql, `val_${randomUUID()}`)).toBe(NOT_NULL);
-    expect(await import("../../db/db-helpers").then(({ fingerprint }) => fingerprint(prisma))).toEqual(before);
+    expect(await fingerprint(prisma)).toEqual(before);
   });
 
   isolated("VAL-220: NULL in Address.city and CartLine.quantity is refused by the database", async (created) => {

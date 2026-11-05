@@ -1,14 +1,14 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { CartPanel } from "../../components/CartPanel";
-import type { Cart, CartLine } from "../../lib/types";
+import { CartPanel } from "@/components/CartPanel";
+import type { Cart, CartLine } from "@/lib/types";
 
 const useCartMock = vi.fn();
 const setQuantity = vi.fn().mockResolvedValue(undefined);
 const removeLine = vi.fn().mockResolvedValue(undefined);
 
-vi.mock("../../lib/cart", () => ({
+vi.mock("@/lib/cart", () => ({
   useCart: () => useCartMock(),
 }));
 

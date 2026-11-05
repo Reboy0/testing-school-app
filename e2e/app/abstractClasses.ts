@@ -1,9 +1,9 @@
 import { expect, type Locator, type Response } from "@playwright/test";
-import type { LoadableComponent } from "./declaration/loadable";
-import { Header } from "./component/header.component";
-import { PageHolder } from "./pageHolder";
+import type { LoadableComponent } from "@app/declaration/loadable";
+import { Header } from "@app/component/header.component";
+import { PageHolder } from "@app/pageHolder";
 
-export { Component, PageHolder } from "./pageHolder";
+export { Component, PageHolder } from "@app/pageHolder";
 
 /**
  * A page of the application. Every page knows its path and how to confirm it

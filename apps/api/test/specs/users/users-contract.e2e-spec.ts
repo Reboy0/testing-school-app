@@ -2,10 +2,9 @@
  * OpenCards suite «API»: /users/me, /users/:id and /users/me/addresses,
  * API-16 … API-30.
  */
-import { loginAs } from "../../client/requests";
-import { TestApp, createTestApp } from "../../fixture/app";
-import { createUser } from "../../fixture/seed";
-import { expectErrorContract } from "../../utils/http";
+import { TestApp, createTestApp } from "@test/fixture/app";
+import { createUser } from "@test/fixture/seed";
+import { expectErrorContract } from "@test/utils/http";
 
 const PASSWORD = "Password123!";
 const home = { label: "Home", line1: "1 Main St", city: "Kyiv", postalCode: "01001", country: "UA" };
@@ -24,15 +23,15 @@ describe("API suite: /users", () => {
     await app.prisma.user.deleteMany();
     await createUser(app.prisma, { id: "usr_sam", email: "sam@example.com", name: "Sam", password: PASSWORD });
     await createUser(app.prisma, { id: "usr_dana", email: "dana@example.com", name: "Dana", password: PASSWORD });
-    sam = (await loginAs(app, "sam@example.com", PASSWORD)).cookies;
-    dana = (await loginAs(app, "dana@example.com", PASSWORD)).cookies;
+    sam = (await app.state.signIn("sam@example.com", PASSWORD)).cookies;
+    dana = (await app.state.signIn("dana@example.com", PASSWORD)).cookies;
   });
 
   const as = (cookies: string[]) => ({
-    get: (path: string) => app.api.get(path).set("Cookie", cookies),
-    patch: (path: string, body: object) => app.api.patch(path).set("Cookie", cookies).send(body),
-    post: (path: string, body: object) => app.api.post(path).set("Cookie", cookies).send(body),
-    delete: (path: string) => app.api.delete(path).set("Cookie", cookies),
+    get: (path: string) => app.api.request({ method: "GET", url: path }).set("Cookie", cookies),
+    patch: (path: string, body: object) => app.api.request({ method: "PATCH", url: path }).set("Cookie", cookies).send(body),
+    post: (path: string, body: object) => app.api.request({ method: "POST", url: path }).set("Cookie", cookies).send(body),
+    delete: (path: string) => app.api.request({ method: "DELETE", url: path }).set("Cookie", cookies),
   });
 
   describe("GET /users/me", () => {
@@ -50,7 +49,7 @@ describe("API suite: /users", () => {
     });
 
     it("API-17: without a session answers 401 UNAUTHENTICATED", async () => {
-      const res = await app.api.get("/users/me").expect(401);
+      const res = await app.api.request({ method: "GET", url: "/users/me" }).expect(401);
 
       expect(res.body).toEqual({ code: "UNAUTHENTICATED", message: "Sign in to continue", fieldErrors: null });
     });
@@ -95,8 +94,8 @@ describe("API suite: /users", () => {
 
   describe("/users/me/addresses", () => {
     it("API-23: GET answers 200 with only the caller's addresses", async () => {
-      await as(sam).post("/users/me/addresses", home).expect(201);
-      await as(dana).post("/users/me/addresses", { ...home, label: "Dana's" }).expect(201);
+      await app.state.addAddress("usr_sam", home);
+      await app.state.addAddress("usr_dana", { ...home, label: "Dana's" });
 
       const res = await as(sam).get("/users/me/addresses").expect(200);
       expect(res.body.map((address: { label: string }) => address.label)).toEqual(["Home"]);
@@ -117,29 +116,29 @@ describe("API suite: /users", () => {
     });
 
     it("API-26: PATCH answers 200 with the change applied, and isDefault leaves it the only default", async () => {
-      await as(sam).post("/users/me/addresses", home).expect(201);
-      const second = await as(sam).post("/users/me/addresses", { ...home, label: "Work" }).expect(201);
+      await app.state.addAddress("usr_sam", home);
+      const second = await app.state.addAddress("usr_sam", { ...home, label: "Work" });
 
-      const res = await as(sam).patch(`/users/me/addresses/${second.body.id}`, { city: "Lviv", isDefault: true }).expect(200);
+      const res = await as(sam).patch(`/users/me/addresses/${second.id}`, { city: "Lviv", isDefault: true }).expect(200);
 
       expect(res.body).toMatchObject({ city: "Lviv", isDefault: true });
       const defaults = (await as(sam).get("/users/me/addresses").expect(200)).body.filter((a: { isDefault: boolean }) => a.isDefault);
-      expect(defaults.map((a: { id: string }) => a.id)).toEqual([second.body.id]);
+      expect(defaults.map((a: { id: string }) => a.id)).toEqual([second.id]);
     });
 
     it("API-27: PATCH of somebody else's address is refused and changes nothing", async () => {
-      const samsHome = await as(sam).post("/users/me/addresses", home).expect(201);
+      const samsHome = await app.state.addAddress("usr_sam", home);
 
-      const res = await as(dana).patch(`/users/me/addresses/${samsHome.body.id}`, { label: "Mine now" });
+      const res = await as(dana).patch(`/users/me/addresses/${samsHome.id}`, { label: "Mine now" });
 
       expect([403, 404]).toContain(res.status);
-      expect((await app.prisma.address.findUniqueOrThrow({ where: { id: samsHome.body.id } })).label).toBe("Home");
+      expect((await app.prisma.address.findUniqueOrThrow({ where: { id: samsHome.id } })).label).toBe("Home");
     });
 
     it("API-28: DELETE of your own address answers 204 and removes it", async () => {
-      const created = await as(sam).post("/users/me/addresses", home).expect(201);
+      const created = await app.state.addAddress("usr_sam", home);
 
-      await as(sam).delete(`/users/me/addresses/${created.body.id}`).expect(204);
+      await as(sam).delete(`/users/me/addresses/${created.id}`).expect(204);
 
       expect(await app.prisma.address.count()).toBe(0);
     });
@@ -153,10 +152,10 @@ describe("API suite: /users", () => {
 
     it("API-30: every address endpoint answers 401 without a session", async () => {
       for (const send of [
-        () => app.api.get("/users/me/addresses"),
-        () => app.api.post("/users/me/addresses").send(home),
-        () => app.api.patch("/users/me/addresses/any").send({ label: "X" }),
-        () => app.api.delete("/users/me/addresses/any"),
+        () => app.api.request({ method: "GET", url: "/users/me/addresses" }),
+        () => app.api.request({ method: "POST", url: "/users/me/addresses" }).send(home),
+        () => app.api.request({ method: "PATCH", url: "/users/me/addresses/any" }).send({ label: "X" }),
+        () => app.api.request({ method: "DELETE", url: "/users/me/addresses/any" }),
       ]) {
         expect((await send()).status).toBe(401);
       }

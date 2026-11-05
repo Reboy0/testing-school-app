@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { ProductCard } from "../../components/ProductCard";
-import type { Product } from "../../lib/types";
+import { ProductCard } from "@/components/ProductCard";
+import type { Product } from "@/lib/types";
 
 const product: Product = {
   id: "prd_lamp",

@@ -7,18 +7,17 @@
     "^.+\\.ts$": [
       "ts-jest",
       {
-        "diagnostics": {
-          "exclude": [
-            "**/test/specs/auth/regression-register.e2e-spec.ts",
-            "**/test/specs/auth/regression-login.e2e-spec.ts",
-            "**/test/specs/auth/regression-session.e2e-spec.ts"
-          ]
-        }
+        "tsconfig": "<rootDir>/tsconfig.jest.json"
       }
     ]
   },
   "globalSetup": "<rootDir>/test/global-setup.ts",
   "setupFilesAfterEnv": [
     "<rootDir>/test/fixture/isolation.ts"
-  ]
+  ],
+  "moduleNameMapper": {
+    "^@src/(.*)$": "<rootDir>/src/$1",
+    "^@test/(.*)$": "<rootDir>/test/$1",
+    "^@seed/(.*)$": "<rootDir>/prisma/$1"
+  }
 }

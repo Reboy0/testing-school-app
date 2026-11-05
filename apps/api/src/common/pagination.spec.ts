@@ -1,4 +1,4 @@
-import { pageSlice, totalPages } from "./pagination";
+import { pageSlice, totalPages } from "@src/common/pagination";
 
 describe("totalPages", () => {
   it("SORT-021: is none when there is nothing to page through", () => {
@@ -21,19 +21,19 @@ describe("totalPages", () => {
 describe("pageSlice", () => {
   const items = ["a", "b", "c", "d", "e"];
 
-  it("SORT-014 U-CAT-06: returns the first page", () => {
+  it("SORT-014 returns the first page", () => {
     expect(pageSlice(items, 1, 2)).toEqual(["a", "b"]);
   });
 
-  it("SORT-015 U-CAT-06: returns a later page", () => {
+  it("SORT-015 returns a later page", () => {
     expect(pageSlice(items, 2, 2)).toEqual(["c", "d"]);
   });
 
-  it("SORT-016 U-CAT-06: returns the part-full last page", () => {
+  it("SORT-016 returns the part-full last page", () => {
     expect(pageSlice(items, 3, 2)).toEqual(["e"]);
   });
 
-  it("SORT-017 U-CAT-06: returns nothing past the end", () => {
+  it("SORT-017 returns nothing past the end", () => {
     expect(pageSlice(items, 9, 2)).toEqual([]);
   });
 });

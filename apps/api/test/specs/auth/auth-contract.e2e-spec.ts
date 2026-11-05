@@ -3,11 +3,11 @@
  * one case per behaviour, API-01 … API-15. These run alongside the
  * feature-level A-AUTH cases in test/plan-auth.e2e-spec.ts.
  */
-import { hashToken } from "../../../src/common/token.util";
-import { TestApp, createTestApp } from "../../fixture/app";
-import { createUser } from "../../fixture/seed";
-import { attributesOf, cookiePair, cookieValue, expectErrorContract, maxAgeOf, setCookie, setCookies } from "../../utils/http";
-import { clearMail, latestResetToken } from "../../utils/mail";
+import { hashToken } from "@src/common/token.util";
+import { TestApp, createTestApp } from "@test/fixture/app";
+import { createUser } from "@test/fixture/seed";
+import { attributesOf, cookieValue, expectErrorContract, maxAgeOf, setCookie, setCookies } from "@test/utils/http";
+import { clearMail } from "@test/utils/mail";
 
 const PASSWORD = "Password123!";
 
@@ -26,7 +26,7 @@ describe("API suite: /auth", () => {
   });
 
   const post = (path: string, body?: object, cookies: string[] = []) =>
-    app.api.post(path).set("Cookie", cookies).send(body ?? {});
+    app.api.request({ method: "POST", url: path }).set("Cookie", cookies).send(body ?? {});
 
   describe("POST /auth/register", () => {
     it("API-01: answers 201 with the new id, stores the account, and sets HttpOnly access and refresh cookies", async () => {
@@ -81,10 +81,10 @@ describe("API suite: /auth", () => {
 
   describe("POST /auth/refresh", () => {
     it("API-07: a valid refresh cookie answers 200, issues new access and refresh cookies, and revokes the old token", async () => {
-      const login = await post("/auth/login", { email: "sam@example.com", password: PASSWORD }).expect(200);
-      const old = cookieValue(login, "refresh_token");
+      const session = await app.state.signIn("sam@example.com", PASSWORD);
+      const old = session.refreshToken;
 
-      const res = await post("/auth/refresh", {}, [cookiePair(login, "refresh_token")]).expect(200);
+      const res = await post("/auth/refresh", {}, [`refresh_token=${old}`]).expect(200);
 
       expect(setCookie(res, "access_token")).toBeDefined();
       expect(cookieValue(res, "refresh_token")).not.toBe(old);
@@ -93,9 +93,9 @@ describe("API suite: /auth", () => {
     });
 
     it("API-08: no cookie, an unknown token and a revoked token each answer 401 INVALID_SESSION", async () => {
-      const login = await post("/auth/login", { email: "sam@example.com", password: PASSWORD }).expect(200);
-      const revoked = [cookiePair(login, "refresh_token")];
-      await post("/auth/refresh", {}, revoked).expect(200);
+      const session = await app.state.signIn("sam@example.com", PASSWORD);
+      const revoked = [`refresh_token=${session.refreshToken}`];
+      await app.state.refresh(session);
 
       for (const cookies of [[], ["refresh_token=unknown"], revoked]) {
         const res = await post("/auth/refresh", {}, cookies).expect(401);
@@ -146,10 +146,7 @@ describe("API suite: /auth", () => {
   });
 
   describe("POST /auth/reset-password", () => {
-    async function issuedToken() {
-      await post("/auth/forgot-password", { email: "sam@example.com" }).expect(202);
-      return latestResetToken();
-    }
+    const issuedToken = () => app.state.issueResetToken("sam@example.com");
 
     it("API-13: a valid token and password answer 204 and the new password signs in", async () => {
       const res = await post("/auth/reset-password", { token: await issuedToken(), password: "BrandNewPass1" }).expect(204);
@@ -163,7 +160,8 @@ describe("API suite: /auth", () => {
       expect(unknown.body.code).toBe("INVALID_TOKEN");
 
       const token = await issuedToken();
-      await post("/auth/reset-password", { token, password: "BrandNewPass1" }).expect(204);
+      await app.state.redeemResetToken(token, "BrandNewPass1");
+
       const reused = await post("/auth/reset-password", { token, password: "OtherNewPass2" });
       expect(reused.status).toBe(400);
       expect(reused.body.code).toBe("INVALID_TOKEN");

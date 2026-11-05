@@ -1,9 +1,9 @@
 import { test as playwrightTest, expect } from "@playwright/test";
-import { ApiClient, type User } from "../api";
-import { Application } from "../app";
-import { createDb, deleteGuestCarts, deleteUsers, fingerprint, type Db } from "../db";
-import { env } from "../env";
-import { buildUser } from "../utils/user";
+import { ApiClient, register, responseCookies, type Registration as User } from "@school/common";
+import { Application } from "@app";
+import { createDb, deleteGuestCarts, deleteUsers, fingerprint, type Db } from "@db";
+import { env } from "@env";
+import { buildUser } from "@utils/user";
 
 /** Accounts a case brings into being, so its teardown can delete them. */
 export class TestData {
@@ -48,16 +48,16 @@ export const test = playwrightTest.extend<TestFixtures, WorkerFixtures>({
 
   // Every case runs against the database the servers use, so each one
   // removes what it created — its accounts (sessions, reset tokens,
-  // addresses and carts go with them) and the guest carts its browser and
-  // API context started — and then proves the database is exactly what it
+  // addresses and carts go with them) and the guest carts its browser
+  // started — and then proves the database is exactly what it
   // was before the case began.
   cleanDatabase: [
-    async ({ db, testData, context, request }, use) => {
+    async ({ db, testData, context }, use) => {
       const before = await fingerprint(db);
 
       await use();
 
-      const cookies = [...(await context.cookies()), ...(await request.storageState()).cookies];
+      const cookies = await context.cookies();
       await deleteGuestCarts(db, cookies.filter((cookie) => cookie.name === "cart_token").map((cookie) => cookie.value));
       await deleteUsers(db, testData.emails);
       expect(await fingerprint(db), "the case left the database different from how it found it").toEqual(before);
@@ -65,15 +65,17 @@ export const test = playwrightTest.extend<TestFixtures, WorkerFixtures>({
     { auto: true },
   ],
 
-  // The API through the test's own request context (not the browser's).
-  api: async ({ request }, use) => {
-    await use(new ApiClient(request));
+  // The shared API client, with a session of its own (not the browser's).
+  api: async ({}, use) => {
+    await use(new ApiClient(env.API_URL));
   },
 
   // A unique account registered through the API; the browser is untouched.
   createdUser: async ({ api, testData }, use) => {
     const user = testData.user("created");
-    await api.register(user);
+    const res = await register(api, user);
+    expect(res.status, res.text).toBe(201);
+    api.setCookies(responseCookies(res));
     await use(user);
   },
 

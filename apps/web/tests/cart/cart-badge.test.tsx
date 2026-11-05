@@ -1,11 +1,11 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { CartBadge } from "../../components/CartBadge";
-import type { Cart } from "../../lib/types";
+import { CartBadge } from "@/components/CartBadge";
+import type { Cart } from "@/lib/types";
 
 const useCartMock = vi.fn();
 
-vi.mock("../../lib/cart", () => ({
+vi.mock("@/lib/cart", () => ({
   useCart: () => useCartMock(),
 }));
 

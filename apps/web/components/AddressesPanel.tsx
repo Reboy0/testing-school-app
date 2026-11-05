@@ -1,11 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { apiFetch, ApiError } from "../lib/api";
-import type { Address } from "../lib/types";
-import { AddressForm } from "./AddressForm";
-import { AddressList } from "./AddressList";
-import { FormErrors } from "./FormErrors";
+import { apiFetch, ApiError } from "@/lib/api";
+import type { Address } from "@/lib/types";
+import { AddressForm } from "@/components/AddressForm";
+import { AddressList } from "@/components/AddressList";
+import { FormErrors } from "@/components/FormErrors";
 
 export function AddressesPanel() {
   const [addresses, setAddresses] = useState<Address[] | null>(null);

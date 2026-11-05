@@ -1,4 +1,4 @@
-import { AuthService } from "./auth.service";
+import { AuthService } from "@src/auth/auth.service";
 
 describe("AuthService.login", () => {
   it("LOGIN-036: looks the user up before verifying the password", async () => {

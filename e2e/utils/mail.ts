@@ -1,5 +1,5 @@
 import { expect } from "@playwright/test";
-import { env } from "../env";
+import { env } from "@env";
 
 interface MaildevMessage {
   to: { address: string }[];

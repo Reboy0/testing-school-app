@@ -1,6 +1,6 @@
 import { expect } from "@playwright/test";
-import type { User } from "../../api";
-import { AppPage } from "../abstractClasses";
+import type { Registration as User } from "@school/common";
+import { AppPage } from "@app/abstractClasses";
 
 export class Register extends AppPage {
   readonly path = "/register";

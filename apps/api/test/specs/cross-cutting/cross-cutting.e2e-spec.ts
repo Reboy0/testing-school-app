@@ -6,13 +6,12 @@ import { INestApplication } from "@nestjs/common";
 import { NestFactory } from "@nestjs/core";
 import cookieParser from "cookie-parser";
 import request from "supertest";
-import { AppModule } from "../../../src/app.module";
-import { CatalogService } from "../../../src/catalog/catalog.service";
-import { AllExceptionsFilter } from "../../../src/common/all-exceptions.filter";
-import { loginAs } from "../../client/requests";
-import { TestApp, createTestApp } from "../../fixture/app";
-import { createCategory, createProduct, createUser } from "../../fixture/seed";
-import { expectErrorContract, setCookie, setCookies } from "../../utils/http";
+import { AppModule } from "@src/app.module";
+import { CatalogService } from "@src/catalog/catalog.service";
+import { AllExceptionsFilter } from "@src/common/all-exceptions.filter";
+import { TestApp, createTestApp } from "@test/fixture/app";
+import { createCategory, createProduct, createUser } from "@test/fixture/seed";
+import { expectErrorContract, setCookie, setCookies } from "@test/utils/http";
 
 const PASSWORD = "Password123!";
 
@@ -33,7 +32,7 @@ describe("cross-cutting API (A-ERR, A-SEC, A-HEALTH)", () => {
     await createUser(app.prisma, { id: "usr_sam", email: "sam@example.com", password: PASSWORD });
     await createCategory(app.prisma, { id: "cat_toys", slug: "toys", name: "Toys" });
     await createProduct(app.prisma, { id: "prd_a", name: "Product A", priceCents: 1000, categoryIds: ["cat_toys"] });
-    sam = (await loginAs(app, "sam@example.com", PASSWORD)).cookies;
+    sam = (await app.state.signIn("sam@example.com", PASSWORD)).cookies;
   });
 
   afterEach(() => {
@@ -41,9 +40,9 @@ describe("cross-cutting API (A-ERR, A-SEC, A-HEALTH)", () => {
   });
 
   describe("error contract", () => {
-    it("XC-015 A-ERR-01: a malformed JSON body answers 400 with {code, message, fieldErrors: null}", async () => {
+    it("XC-015 a malformed JSON body answers 400 with {code, message, fieldErrors: null}", async () => {
       const res = await app.api
-        .post("/auth/register")
+        .request({ method: "POST", url: "/auth/register" })
         .set("Content-Type", "application/json")
         .send('{"email": ')
         .expect(400);
@@ -52,16 +51,16 @@ describe("cross-cutting API (A-ERR, A-SEC, A-HEALTH)", () => {
       expect(res.body.fieldErrors).toBeNull();
     });
 
-    it("XC-016 A-ERR-02: every endpoint that takes a body answers a validation failure with 400 VALIDATION_FAILED and fieldErrors keyed by field", async () => {
+    it("XC-016 every endpoint that takes a body answers a validation failure with 400 VALIDATION_FAILED and fieldErrors keyed by field", async () => {
       const cases: [() => request.Test, string][] = [
-        [() => app.api.post("/auth/register").send({ email: "x" }), "email"],
-        [() => app.api.post("/auth/login").send({ email: "x" }), "email"],
-        [() => app.api.post("/auth/forgot-password").send({ email: "x" }), "email"],
-        [() => app.api.post("/auth/reset-password").send({ token: "", password: "x" }), "token"],
-        [() => app.api.patch("/users/me").set("Cookie", sam).send({ phone: "1" }), "phone"],
-        [() => app.api.post("/users/me/addresses").set("Cookie", sam).send({ label: "" }), "label"],
-        [() => app.api.post("/cart/items").send({ productId: "prd_a", quantity: 0 }), "quantity"],
-        [() => app.api.patch("/cart/items/any").send({ quantity: -1 }), "quantity"],
+        [() => app.api.request({ method: "POST", url: "/auth/register" }).send({ email: "x" }), "email"],
+        [() => app.api.request({ method: "POST", url: "/auth/login" }).send({ email: "x" }), "email"],
+        [() => app.api.request({ method: "POST", url: "/auth/forgot-password" }).send({ email: "x" }), "email"],
+        [() => app.api.request({ method: "POST", url: "/auth/reset-password" }).send({ token: "", password: "x" }), "token"],
+        [() => app.api.request({ method: "PATCH", url: "/users/me" }).set("Cookie", sam).send({ phone: "1" }), "phone"],
+        [() => app.api.request({ method: "POST", url: "/users/me/addresses" }).set("Cookie", sam).send({ label: "" }), "label"],
+        [() => app.api.request({ method: "POST", url: "/cart/items" }).send({ productId: "prd_a", quantity: 0 }), "quantity"],
+        [() => app.api.request({ method: "PATCH", url: "/cart/items/any" }).send({ quantity: -1 }), "quantity"],
       ];
 
       for (const [send, field] of cases) {
@@ -73,8 +72,8 @@ describe("cross-cutting API (A-ERR, A-SEC, A-HEALTH)", () => {
       }
     });
 
-    it("XC-017 A-ERR-04: a route that does not exist answers 404 in the error contract", async () => {
-      const res = await app.api.get("/no/such/route").expect(404);
+    it("XC-017 a route that does not exist answers 404 in the error contract", async () => {
+      const res = await app.api.request({ method: "GET", url: "/no/such/route" }).expect(404);
 
       expectErrorContract(res.body);
       expect(res.body.fieldErrors).toBeNull();
@@ -82,14 +81,14 @@ describe("cross-cutting API (A-ERR, A-SEC, A-HEALTH)", () => {
   });
 
   describe("security", () => {
-    it("XC-020 A-SEC-01: every cookie — session and cart — is HttpOnly, SameSite=Lax same-site and SameSite=None; Secure cross-site", async () => {
+    it("XC-020 every cookie — session and cart — is HttpOnly, SameSite=Lax same-site and SameSite=None; Secure cross-site", async () => {
       for (const crossSite of [false, true]) {
         if (crossSite) process.env.CROSS_SITE_COOKIES = "true";
         else delete process.env.CROSS_SITE_COOKIES;
 
-        const cart = await app.api.post("/cart/items").send({ productId: "prd_a" }).expect(200);
+        const cart = await app.api.request({ method: "POST", url: "/cart/items" }).send({ productId: "prd_a" }).expect(200);
         const signedIn = await app.api
-          .post("/auth/login")
+          .request({ method: "POST", url: "/auth/login" })
           .send({ email: "sam@example.com", password: PASSWORD })
           .expect(200);
         const cookies = [setCookie(cart, "cart_token"), ...setCookies(signedIn)];
@@ -108,20 +107,20 @@ describe("cross-cutting API (A-ERR, A-SEC, A-HEALTH)", () => {
       }
     });
 
-    it("XC-021 A-SEC-02: SQL and NoSQL injections in search, filters and path ids answer 200, 400 or 404 — never 500, never extra data", async () => {
+    it("XC-021 SQL and NoSQL injections in search, filters and path ids answer 200, 400 or 404 — never 500, never extra data", async () => {
       const payloads = ["' OR 1=1 --", "'; DROP TABLE \"User\"; --", '{"$ne": null}', "%' OR '%'='"];
 
       for (const payload of payloads) {
         const encoded = encodeURIComponent(payload);
         for (const path of [`/products?q=${encoded}`, `/products?category=${encoded}`]) {
-          const res = await app.api.get(path);
+          const res = await app.api.request({ method: "GET", url: path });
           expect([200, 400]).toContain(res.status);
           if (res.status === 200) expect(res.body.items).toEqual([]);
         }
         for (const send of [
-          () => app.api.get(`/users/${encoded}`).set("Cookie", sam),
-          () => app.api.patch(`/users/me/addresses/${encoded}`).set("Cookie", sam).send({ label: "X" }),
-          () => app.api.patch(`/cart/items/${encoded}`).set("Cookie", sam).send({ quantity: 1 }),
+          () => app.api.request({ method: "GET", url: `/users/${encoded}` }).set("Cookie", sam),
+          () => app.api.request({ method: "PATCH", url: `/users/me/addresses/${encoded}` }).set("Cookie", sam).send({ label: "X" }),
+          () => app.api.request({ method: "PATCH", url: `/cart/items/${encoded}` }).set("Cookie", sam).send({ quantity: 1 }),
         ]) {
           const res = await send();
           expect(res.status).toBeLessThan(500);
@@ -132,26 +131,26 @@ describe("cross-cutting API (A-ERR, A-SEC, A-HEALTH)", () => {
       expect(await app.prisma.user.count()).toBe(1);
     });
 
-    it("XC-022 A-SEC-03: script in a name or an address is stored and served back verbatim as JSON data, not markup", async () => {
+    it("XC-022 script in a name or an address is stored and served back verbatim as JSON data, not markup", async () => {
       const script = `<script>alert("xss")</script><img src=x onerror=alert(1)>`;
 
-      await app.api.patch("/users/me").set("Cookie", sam).send({ name: script }).expect(200);
+      await app.api.request({ method: "PATCH", url: "/users/me" }).set("Cookie", sam).send({ name: script }).expect(200);
       await app.api
-        .post("/users/me/addresses")
+        .request({ method: "POST", url: "/users/me/addresses" })
         .set("Cookie", sam)
         .send({ label: script, line1: script, city: "Kyiv", postalCode: "01001", country: "UA" })
         .expect(201);
 
-      const me = await app.api.get("/users/me").set("Cookie", sam).expect(200);
-      const addresses = await app.api.get("/users/me/addresses").set("Cookie", sam).expect(200);
+      const me = await app.api.request({ method: "GET", url: "/users/me" }).set("Cookie", sam).expect(200);
+      const addresses = await app.api.request({ method: "GET", url: "/users/me/addresses" }).set("Cookie", sam).expect(200);
       expect(me.get("content-type")).toMatch(/^application\/json/);
       expect(me.body.name).toBe(script);
       expect(addresses.body[0]).toMatchObject({ label: script, line1: script });
     });
   });
 
-  it("XC-027 A-HEALTH-01: GET /health answers 200 ok", async () => {
-    const res = await app.api.get("/health").expect(200);
+  it("XC-027 GET /health answers 200 ok", async () => {
+    const res = await app.api.request({ method: "GET", url: "/health" }).expect(200);
 
     expect(res.body).toEqual({ status: "ok" });
   });
@@ -175,7 +174,7 @@ describe("unexpected server errors (A-ERR-03)", () => {
     await nest.close();
   });
 
-  it("XC-018 A-ERR-03: an unexpected failure answers 500 in the same error contract, without the exception's details", async () => {
+  it("XC-018 an unexpected failure answers 500 in the same error contract, without the exception's details", async () => {
     const res = await request(nest.getHttpServer()).get("/products").expect(500);
 
     expectErrorContract(res.body);

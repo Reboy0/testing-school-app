@@ -12,7 +12,7 @@ e2e/
 │   ├── page/                  Home, Register, SignIn, ForgotPassword, ResetPassword, Profile, Catalogue, Cart
 │   └── index.ts               Application facade
 ├── fixture/test.ts            db (worker) · api · testData · createdUser · app (signed in via API) · unauthorizedUserApp
-├── api/index.ts               ApiClient over a Playwright request context
+├── (API client)               ApiClient and request functions come from @school/common (packages/common)
 ├── db/index.ts                pg pool, fingerprint, cleanup and assertion queries
 ├── data/                      Seeded products and reference values
 ├── utils/                     Maildev, axe/keyboard, theme, ids, faker users

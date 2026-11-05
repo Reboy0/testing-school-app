@@ -1,7 +1,7 @@
 import os from "node:os";
 import { defineConfig, devices, type Project } from "@playwright/test";
-import { env } from "./env";
-import { Tag } from "./tags";
+import { env } from "@env";
+import { Tag } from "@tags";
 
 // Every case checks that it left the shared development database exactly as
 // it found it (fixture/test.ts). That check compares the whole database, so
@@ -27,7 +27,7 @@ const projects: Project[] = [
 ];
 
 export default defineConfig({
-  testDir: "./tests",
+  testDir: "tests",
   fullyParallel: false,
   forbidOnly: env.CI,
   retries: env.CI ? 2 : 0,

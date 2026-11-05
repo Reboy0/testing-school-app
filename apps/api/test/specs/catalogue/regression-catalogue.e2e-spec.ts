@@ -1,5 +1,5 @@
-import { TestApp, createTestApp } from "../../fixture/app";
-import { createCategory, createProduct } from "../../fixture/seed";
+import { TestApp, createTestApp } from "@test/fixture/app";
+import { createCategory, createProduct } from "@test/fixture/seed";
 
 describe("catalogue", () => {
   let app: TestApp;
@@ -28,7 +28,7 @@ describe("catalogue", () => {
       categoryIds: ["cat_tools"],
     });
 
-    const res = await app.api.get("/products").expect(200);
+    const res = await app.api.request({ method: "GET", url: "/products" }).expect(200);
 
     expect(res.body.items).toHaveLength(1);
     expect(res.body.items[0]).toMatchObject({
@@ -57,12 +57,12 @@ describe("catalogue", () => {
       });
     }
 
-    const first = await app.api.get("/products").expect(200);
+    const first = await app.api.request({ method: "GET", url: "/products" }).expect(200);
     expect(first.body.items).toHaveLength(12);
     expect(first.body.items[0].name).toBe("Item 01");
     expect(first.body).toMatchObject({ page: 1, pageSize: 12, total: 20, totalPages: 2 });
 
-    const second = await app.api.get("/products?page=2").expect(200);
+    const second = await app.api.request({ method: "GET", url: "/products?page=2" }).expect(200);
     expect(second.body.items).toHaveLength(8);
     expect(second.body.items[0].name).toBe("Item 13");
     expect(second.body.page).toBe(2);
@@ -72,7 +72,7 @@ describe("catalogue", () => {
     await createProduct(app.prisma, { id: "prd_blue", name: "Blue notebook", priceCents: 500 });
     await createProduct(app.prisma, { id: "prd_red", name: "Red pen", priceCents: 300 });
 
-    const res = await app.api.get("/products?q=BLUE").expect(200);
+    const res = await app.api.request({ method: "GET", url: "/products?q=BLUE" }).expect(200);
 
     expect(res.body.items.map((item: { id: string }) => item.id)).toEqual(["prd_blue"]);
   });
@@ -97,7 +97,7 @@ describe("catalogue", () => {
       categoryIds: ["cat_tools", "cat_paper"],
     });
 
-    const res = await app.api.get("/products?category=paper").expect(200);
+    const res = await app.api.request({ method: "GET", url: "/products?category=paper" }).expect(200);
 
     expect(res.body.items.map((item: { id: string }) => item.id).sort()).toEqual([
       "prd_pad",
@@ -111,7 +111,7 @@ describe("catalogue", () => {
     await createProduct(app.prisma, { id: "prd_dear", name: "Dear thing", priceCents: 5000 });
 
     const res = await app.api
-      .get("/products?minPrice=1000&maxPrice=3000")
+      .request({ method: "GET", url: "/products?minPrice=1000&maxPrice=3000" })
       .expect(200);
 
     expect(res.body.items.map((item: { id: string }) => item.id)).toEqual(["prd_mid"]);
@@ -122,7 +122,7 @@ describe("catalogue", () => {
     await createProduct(app.prisma, { id: "prd_b", name: "Bbb", priceCents: 1899, categoryIds: ["cat_tools"] });
     await createProduct(app.prisma, { id: "prd_c", name: "Ccc", priceCents: 1499, categoryIds: ["cat_tools"] });
 
-    const res = await app.api.get("/products?sort=price_desc").expect(200);
+    const res = await app.api.request({ method: "GET", url: "/products?sort=price_desc" }).expect(200);
 
     expect(res.body.items.map((item: { priceCents: number }) => item.priceCents)).toEqual([
       1899, 1499, 1250,
@@ -130,7 +130,7 @@ describe("catalogue", () => {
   });
 
   it("CATL-023: lists the categories", async () => {
-    const res = await app.api.get("/categories").expect(200);
+    const res = await app.api.request({ method: "GET", url: "/categories" }).expect(200);
 
     expect(res.body).toEqual([
       { id: "cat_paper", slug: "paper", name: "Paper" },
@@ -139,7 +139,7 @@ describe("catalogue", () => {
   });
 
   it("CATL-024: rejects a page number below one", async () => {
-    const res = await app.api.get("/products?page=0").expect(400);
+    const res = await app.api.request({ method: "GET", url: "/products?page=0" }).expect(400);
 
     expect(res.body.code).toBe("VALIDATION_FAILED");
     expect(res.body.fieldErrors.page).toEqual(["Page must be at least 1"]);

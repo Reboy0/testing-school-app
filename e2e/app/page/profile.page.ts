@@ -1,5 +1,5 @@
 import { expect } from "@playwright/test";
-import { AppPage } from "../abstractClasses";
+import { AppPage } from "@app/abstractClasses";
 
 export interface AddressInput {
   label: string;

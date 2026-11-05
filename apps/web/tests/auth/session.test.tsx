@@ -1,8 +1,8 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { SessionProvider, useSession } from "../../lib/session";
-import type { UserProfile } from "../../lib/types";
-import { jsonResponse } from "../support/api-stub";
+import { SessionProvider, useSession } from "@/lib/session";
+import type { UserProfile } from "@/lib/types";
+import { jsonResponse } from "@/tests/support/api-stub";
 
 
 function noBodyResponse(status: number) {

@@ -1,4 +1,4 @@
-import { MailService } from "./mail.service";
+import { MailService } from "@src/mail/mail.service";
 
 describe("MailService without a configured SMTP server", () => {
   const originalHost = process.env.SMTP_HOST;

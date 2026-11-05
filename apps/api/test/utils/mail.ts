@@ -1,5 +1,5 @@
-import { env } from "../env";
-import { settleMail } from "../../src/mail/mail.service";
+import { env } from "@test/env";
+import { settleMail } from "@src/mail/mail.service";
 
 const MAILDEV_URL = env.MAILDEV_URL;
 const RESET_TOKEN_PATTERN = /[?&]token=([0-9a-f]+)/;

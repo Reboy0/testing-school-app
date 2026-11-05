@@ -2,11 +2,11 @@
 // this file runs as its own process, so it needs apps/api/.env loaded here
 // rather than relying on the Prisma CLI having loaded it earlier. A hosted
 // deployment sets DATABASE_URL in the environment instead, which wins.
-import "../src/common/load-env";
+import "@src/common/load-env";
 
 import { PrismaClient } from "@prisma/client";
-import { hashPassword } from "../src/common/crypto.util";
-import { DEMO_ADDRESSES, DEMO_CREATED_AT, DEMO_PASSWORD, DEMO_USERS } from "./demo-accounts";
+import { hashPassword } from "@src/common/crypto.util";
+import { DEMO_ADDRESSES, DEMO_CREATED_AT, DEMO_PASSWORD, DEMO_USERS } from "@seed/demo-accounts";
 
 /**
  * Creates the demo accounts if they are missing, and leaves everything else

@@ -1,10 +1,10 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post, UseGuards } from "@nestjs/common";
 import { Address } from "@prisma/client";
 import { addressInputSchema, AddressInput, updateProfileSchema, UpdateProfileInput } from "@school/shared";
-import { CurrentUser, CurrentUserPayload } from "../auth/current-user.decorator";
-import { JwtAuthGuard } from "../auth/jwt-auth.guard";
-import { ZodValidationPipe } from "../common/zod-validation.pipe";
-import { UserProfile, UsersService } from "./users.service";
+import { CurrentUser, CurrentUserPayload } from "@src/auth/current-user.decorator";
+import { JwtAuthGuard } from "@src/auth/jwt-auth.guard";
+import { ZodValidationPipe } from "@src/common/zod-validation.pipe";
+import { UserProfile, UsersService } from "@src/users/users.service";
 
 @Controller("users")
 @UseGuards(JwtAuthGuard)

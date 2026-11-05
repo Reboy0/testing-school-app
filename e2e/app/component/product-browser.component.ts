@@ -1,5 +1,5 @@
 import { expect, type Locator } from "@playwright/test";
-import { Component } from "../pageHolder";
+import { Component } from "@app/pageHolder";
 
 /**
  * The catalogue's search, filters, sort, product cards and paging — the same

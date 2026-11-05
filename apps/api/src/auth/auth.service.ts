@@ -3,11 +3,11 @@ import { Injectable, Logger } from "@nestjs/common";
 import { JwtService } from "@nestjs/jwt";
 import { Prisma, Role } from "@prisma/client";
 import { LoginInput, RegisterInput } from "@school/shared";
-import { MailService } from "../mail/mail.service";
-import { computeExpiry, generateToken, hashToken } from "../common/token.util";
-import { hashPassword, verifyPassword } from "../common/crypto.util";
-import { AppError } from "../common/error-response";
-import { PrismaService } from "../prisma/prisma.service";
+import { MailService } from "@src/mail/mail.service";
+import { computeExpiry, generateToken, hashToken } from "@src/common/token.util";
+import { hashPassword, verifyPassword } from "@src/common/crypto.util";
+import { AppError } from "@src/common/error-response";
+import { PrismaService } from "@src/prisma/prisma.service";
 
 interface TokenPair {
   accessToken: string;

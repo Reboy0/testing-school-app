@@ -1,4 +1,4 @@
-import { TestApp, createTestApp } from "../../fixture/app";
+import { TestApp, createTestApp } from "@test/fixture/app";
 
 /**
  * `docs/testing-guide.md` promises that *every* error response from the API
@@ -17,7 +17,7 @@ describe("error contract", () => {
 
   it("XC-032: returns the documented error envelope for a malformed JSON body", async () => {
     const res = await app.api
-      .post("/auth/login")
+      .request({ method: "POST", url: "/auth/login" })
       .set("Content-Type", "application/json")
       .send('{"email": "sam@example.com",')
       .expect(400);

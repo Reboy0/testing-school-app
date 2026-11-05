@@ -1,16 +1,19 @@
 import { INestApplication } from "@nestjs/common";
 import { NestFactory } from "@nestjs/core";
 import cookieParser from "cookie-parser";
-import { AppModule } from "../../src/app.module";
-import { AllExceptionsFilter } from "../../src/common/all-exceptions.filter";
-import { PrismaService } from "../../src/prisma/prisma.service";
-import { ApiClient } from "../client/api-client";
+import { ApiClient } from "@school/common";
+import { AppModule } from "@src/app.module";
+import { AllExceptionsFilter } from "@src/common/all-exceptions.filter";
+import { PrismaService } from "@src/prisma/prisma.service";
+import { State } from "@test/arrange/state";
 
 export interface TestApp {
   server: import("http").Server;
   prisma: PrismaService;
-  /** HTTP against this app instance; `api.withCookies(...)` sends a session. */
+  /** HTTP against this app instance, through the shared client. */
   api: ApiClient;
+  /** Arrange: builds a case's starting state through the app's services, not HTTP. */
+  state: State;
   close(): Promise<void>;
 }
 
@@ -36,6 +39,7 @@ export async function createTestApp(): Promise<TestApp> {
     server,
     prisma,
     api: new ApiClient(server),
+    state: new State(app),
     async close() {
       await app.close();
       await prisma.$disconnect();

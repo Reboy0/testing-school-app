@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { initialsFrom, productImageSvg } from "../../lib/product-image";
+import { initialsFrom, productImageSvg } from "@/lib/product-image";
 
 describe("initialsFrom", () => {
   it("CATL-040: takes the first letter of the first two words", () => {

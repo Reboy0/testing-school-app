@@ -1,4 +1,4 @@
-import { cartTotals, effectivePriceCents, lineDiscountCents, lineTotalCents } from "./money";
+import { cartTotals, effectivePriceCents, lineDiscountCents, lineTotalCents } from "@src/common/money";
 
 describe("lineTotalCents", () => {
   it("CRT-042: multiplies the unit price by the quantity", () => {

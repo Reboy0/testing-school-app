@@ -8,9 +8,9 @@ import {
   updateCartLineSchema,
   UpdateCartLineInput,
 } from "@school/shared";
-import { ZodValidationPipe } from "../common/zod-validation.pipe";
-import { CART_COOKIE, cartCookieOptions } from "./cart-cookie";
-import { CartOwner, CartService, CartView } from "./cart.service";
+import { ZodValidationPipe } from "@src/common/zod-validation.pipe";
+import { CART_COOKIE, cartCookieOptions } from "@src/cart/cart-cookie";
+import { CartOwner, CartService, CartView } from "@src/cart/cart.service";
 
 @Controller("cart")
 export class CartController {

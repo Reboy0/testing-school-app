@@ -1,13 +1,13 @@
 /**
  * Responsive layout (suite XC, plan row UI-RESP-01).
  */
-import { expect, test } from "../../fixture/test";
-import { settle } from "../../utils/a11y";
+import { expect, test } from "@fixture/test";
+import { settle } from "@utils/a11y";
 
 const WIDTHS = [375, 768, 1280];
 const PAGES = ["/", "/catalogue", "/cart", "/profile"];
 
-test("XC-023 UI-RESP-01: /, /catalogue, /cart and /profile have no horizontal scroll at 375, 768 and 1280 px, and keep the header, cart badge and theme toggle", async ({ app, page }) => {
+test("XC-023 /, /catalogue, /cart and /profile have no horizontal scroll at 375, 768 and 1280 px, and keep the header, cart badge and theme toggle", async ({ app, page }) => {
   const problems: string[] = [];
 
   for (const width of WIDTHS) {

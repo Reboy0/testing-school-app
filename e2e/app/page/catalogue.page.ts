@@ -1,6 +1,6 @@
 import { expect } from "@playwright/test";
-import { AppPage } from "../abstractClasses";
-import { ProductBrowser } from "../component/product-browser.component";
+import { AppPage } from "@app/abstractClasses";
+import { ProductBrowser } from "@app/component/product-browser.component";
 
 export class Catalogue extends AppPage {
   readonly path = "/catalogue";

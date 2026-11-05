@@ -1,8 +1,8 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { RequireAuth } from "../../components/RequireAuth";
-import type { UserProfile } from "../../lib/types";
-import { jsonResponse } from "../support/api-stub";
+import { RequireAuth } from "@/components/RequireAuth";
+import type { UserProfile } from "@/lib/types";
+import { jsonResponse } from "@/tests/support/api-stub";
 
 const push = vi.fn();
 

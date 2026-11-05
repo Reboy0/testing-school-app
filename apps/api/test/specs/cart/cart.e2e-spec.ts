@@ -2,10 +2,10 @@
  * API cases A-CART-01 … A-CART-17 from docs/test-plan.md §6.4. Amounts are
  * worked out by hand in the comment beside each assertion.
  */
-import { loginAs } from "../../client/requests";
-import { TestApp, createTestApp } from "../../fixture/app";
-import { createProduct, createUser } from "../../fixture/seed";
-import { cookiePair, setCookie } from "../../utils/http";
+import type { Session } from "@test/arrange/state";
+import { TestApp, createTestApp } from "@test/fixture/app";
+import { createProduct, createUser } from "@test/fixture/seed";
+import { setCookie } from "@test/utils/http";
 
 const PASSWORD = "Password123!";
 
@@ -41,21 +41,15 @@ describe("cart API (A-CART)", () => {
 
   const add = (cookies: string[], productId: string, quantity?: number) =>
     app.api
-      .post("/cart/items")
+      .request({ method: "POST", url: "/cart/items" })
       .set("Cookie", cookies)
       .send(quantity === undefined ? { productId } : { productId, quantity });
-  const getCart = (cookies: string[]) => app.api.get("/cart").set("Cookie", cookies);
+  const getCart = (cookies: string[]) => app.api.request({ method: "GET", url: "/cart" }).set("Cookie", cookies);
   const quantities = (body: { lines: Line[] }) =>
     Object.fromEntries(body.lines.map((line) => [line.productId, line.quantity]));
 
-  /** A brand-new signed-out visitor who has added `productId`: returns their cart cookie. */
-  async function guestWith(productId: string, quantity = 1): Promise<string[]> {
-    const res = await add([], productId, quantity).expect(200);
-    return [cookiePair(res, "cart_token")];
-  }
-
   describe("signed-out cart", () => {
-    it("CRT-001 A-CART-01: a new visitor's cart is empty, and their first add gives them a cart cookie", async () => {
+    it("CRT-001 a new visitor's cart is empty, and their first add gives them a cart cookie", async () => {
       const empty = await getCart([]).expect(200);
       expect(empty.body).toMatchObject({ itemCount: 0, lines: [], subtotalCents: 0, discountCents: 0, payableCents: 0 });
 
@@ -63,35 +57,37 @@ describe("cart API (A-CART)", () => {
       expect(setCookie(added, "cart_token")).toMatch(/;\s*HttpOnly/i);
     });
 
-    it("CRT-002 A-CART-02: a product a visitor added is still in their cart on a later request with the same cookie", async () => {
-      const guest = await guestWith("prd_a", 2);
+    it("CRT-002 a product a visitor added is still in their cart on a later request with the same cookie", async () => {
+      const guest = await app.state.guestWith(["prd_a", 2]);
 
-      const res = await getCart(guest).expect(200);
+      const res = await getCart(guest.cookies).expect(200);
       expect(quantities(res.body)).toEqual({ prd_a: 2 });
     });
 
-    it("CRT-004 A-CART-03: two different visitors have separate carts", async () => {
-      const first = await guestWith("prd_a");
-      const second = await guestWith("prd_b");
+    it("CRT-004 two different visitors have separate carts", async () => {
+      const first = await app.state.guestWith(["prd_a"]);
+      const second = await app.state.guestWith(["prd_b"]);
 
-      expect(quantities((await getCart(first).expect(200)).body)).toEqual({ prd_a: 1 });
-      expect(quantities((await getCart(second).expect(200)).body)).toEqual({ prd_b: 1 });
+      expect(quantities((await getCart(first.cookies).expect(200)).body)).toEqual({ prd_a: 1 });
+      expect(quantities((await getCart(second.cookies).expect(200)).body)).toEqual({ prd_b: 1 });
     });
   });
 
   describe("adding and changing lines", () => {
+    let session: Session;
     let sam: string[];
     beforeEach(async () => {
-      sam = (await loginAs(app, "sam@example.com", PASSWORD)).cookies;
+      session = await app.state.signIn("sam@example.com", PASSWORD);
+      sam = session.cookies;
     });
 
-    it("CRT-006 A-CART-04: adding an existing product with quantity 1, or 5, answers 200 with a line of that quantity", async () => {
+    it("CRT-006 adding an existing product with quantity 1, or 5, answers 200 with a line of that quantity", async () => {
       expect(quantities((await add(sam, "prd_a", 1).expect(200)).body)).toEqual({ prd_a: 1 });
       expect(quantities((await add(sam, "prd_b", 5).expect(200)).body)).toEqual({ prd_a: 1, prd_b: 5 });
     });
 
-    it("CRT-007 A-CART-05: a missing product answers 404, and a quantity of 0, -1 or 1.5 answers 400, leaving the cart unchanged", async () => {
-      await add(sam, "prd_a", 1).expect(200);
+    it("CRT-007 a missing product answers 404, and a quantity of 0, -1 or 1.5 answers 400, leaving the cart unchanged", async () => {
+      await app.state.addToCart(session, "prd_a", 1);
 
       expect((await add(sam, "prd_nope", 1).expect(404)).body.code).toBe("NOT_FOUND");
       for (const quantity of [0, -1, 1.5]) {
@@ -103,8 +99,8 @@ describe("cart API (A-CART)", () => {
       expect(quantities((await getCart(sam).expect(200)).body)).toEqual({ prd_a: 1 });
     });
 
-    it("CRT-008 A-CART-06: adding the same product twice (1, then 2) leaves one line with quantity 3", async () => {
-      await add(sam, "prd_a", 1).expect(200);
+    it("CRT-008 adding the same product twice (1, then 2) leaves one line with quantity 3", async () => {
+      await app.state.addToCart(session, "prd_a", 1);
       const res = await add(sam, "prd_a", 2).expect(200);
 
       expect(res.body.lines).toHaveLength(1);
@@ -112,11 +108,11 @@ describe("cart API (A-CART)", () => {
       expect(res.body.itemCount).toBe(3);
     });
 
-    it("CRT-011 A-CART-07: setting a line's quantity to 4 updates it and recalculates its amounts", async () => {
-      const added = await add(sam, "prd_a", 1).expect(200);
+    it("CRT-011 setting a line's quantity to 4 updates it and recalculates its amounts", async () => {
+      const added = await app.state.addToCart(session, "prd_a", 1);
 
       const res = await app.api
-        .patch(`/cart/items/${added.body.lines[0].id}`)
+        .request({ method: "PATCH", url: `/cart/items/${added.lines[0].id}` })
         .set("Cookie", sam)
         .send({ quantity: 4 })
         .expect(200);
@@ -126,11 +122,11 @@ describe("cart API (A-CART)", () => {
       expect(res.body).toMatchObject({ itemCount: 4, subtotalCents: 4000, payableCents: 4000 });
     });
 
-    it("CRT-012 A-CART-08: setting a line's quantity to 0 removes the line", async () => {
-      const added = await add(sam, "prd_a", 2).expect(200);
+    it("CRT-012 setting a line's quantity to 0 removes the line", async () => {
+      const added = await app.state.addToCart(session, "prd_a", 2);
 
       const res = await app.api
-        .patch(`/cart/items/${added.body.lines[0].id}`)
+        .request({ method: "PATCH", url: `/cart/items/${added.lines[0].id}` })
         .set("Cookie", sam)
         .send({ quantity: 0 })
         .expect(200);
@@ -138,12 +134,12 @@ describe("cart API (A-CART)", () => {
       expect(res.body).toMatchObject({ lines: [], itemCount: 0 });
     });
 
-    it("CRT-013 A-CART-09: deleting a line removes it", async () => {
-      await add(sam, "prd_a", 1).expect(200);
-      const added = await add(sam, "prd_b", 1).expect(200);
-      const lineB = added.body.lines.find((line: Line) => line.productId === "prd_b");
+    it("CRT-013 deleting a line removes it", async () => {
+      await app.state.addToCart(session, "prd_a", 1);
+      const added = await app.state.addToCart(session, "prd_b", 1);
+      const lineB = added.lines.find((line) => line.productId === "prd_b")!;
 
-      const res = await app.api.delete(`/cart/items/${lineB.id}`).set("Cookie", sam).expect(200);
+      const res = await app.api.request({ method: "DELETE", url: `/cart/items/${lineB.id}` }).set("Cookie", sam).expect(200);
 
       expect(quantities(res.body)).toEqual({ prd_a: 1 });
     });
@@ -151,24 +147,23 @@ describe("cart API (A-CART)", () => {
 
   describe("merging on sign-in", () => {
     const signIn = (cookies: string[]) =>
-      app.api.post("/auth/login").set("Cookie", cookies).send({ email: "sam@example.com", password: PASSWORD });
+      app.api.request({ method: "POST", url: "/auth/login" }).set("Cookie", cookies).send({ email: "sam@example.com", password: PASSWORD });
 
-    it("CRT-016 A-CART-10: guest A×2, B×1 signing in to an account holding A×1, C×1 leaves A×3, B×1, C×1", async () => {
-      const sam = (await loginAs(app, "sam@example.com", PASSWORD)).cookies;
-      await add(sam, "prd_a", 1).expect(200);
-      await add(sam, "prd_c", 1).expect(200);
+    it("CRT-016 guest A×2, B×1 signing in to an account holding A×1, C×1 leaves A×3, B×1, C×1", async () => {
+      const sam = await app.state.signIn("sam@example.com", PASSWORD);
+      await app.state.addToCart(sam, "prd_a", 1);
+      await app.state.addToCart(sam, "prd_c", 1);
+      const guest = await app.state.guestWith(["prd_a", 2], ["prd_b", 1]);
 
-      const guest = await guestWith("prd_a", 2);
-      await add(guest, "prd_b", 1).expect(200);
-      const signedIn = await signIn(guest).expect(200);
+      const signedIn = await signIn(guest.cookies).expect(200);
 
       const cart = await getCart((signedIn.get("set-cookie") ?? []) as unknown as string[]).expect(200);
       expect(quantities(cart.body)).toEqual({ prd_a: 3, prd_b: 1, prd_c: 1 });
     });
 
-    it("CRT-017 A-CART-11: a guest with an empty cart signing in leaves the account's cart as it was", async () => {
-      const sam = (await loginAs(app, "sam@example.com", PASSWORD)).cookies;
-      await add(sam, "prd_a", 2).expect(200);
+    it("CRT-017 a guest with an empty cart signing in leaves the account's cart as it was", async () => {
+      const sam = await app.state.signIn("sam@example.com", PASSWORD);
+      await app.state.addToCart(sam, "prd_a", 2);
 
       const signedIn = await signIn([]).expect(200);
 
@@ -176,35 +171,36 @@ describe("cart API (A-CART)", () => {
       expect(quantities(cart.body)).toEqual({ prd_a: 2 });
     });
 
-    it("CRT-018 A-CART-12: a guest with items signing in to an account with no cart brings every item across", async () => {
-      const guest = await guestWith("prd_a", 2);
-      await add(guest, "prd_b", 1).expect(200);
+    it("CRT-018 a guest with items signing in to an account with no cart brings every item across", async () => {
+      const guest = await app.state.guestWith(["prd_a", 2], ["prd_b", 1]);
 
-      const signedIn = await signIn(guest).expect(200);
+      const signedIn = await signIn(guest.cookies).expect(200);
 
       const cart = await getCart((signedIn.get("set-cookie") ?? []) as unknown as string[]).expect(200);
       expect(quantities(cart.body)).toEqual({ prd_a: 2, prd_b: 1 });
     });
 
-    it("CRT-019 A-CART-13: after the merge the guest cookie is cleared, and signing in again with it does not add the guest's items twice", async () => {
-      const guest = await guestWith("prd_a", 2);
+    it("CRT-019 after the merge the guest cookie is cleared, and signing in again with it does not add the guest's items twice", async () => {
+      const guest = await app.state.guestWith(["prd_a", 2]);
 
-      const first = await signIn(guest).expect(200);
+      const first = await signIn(guest.cookies).expect(200);
       expect(setCookie(first, "cart_token")).toMatch(/^cart_token=;/);
 
-      const second = await signIn(guest).expect(200);
+      const second = await signIn(guest.cookies).expect(200);
       const cart = await getCart((second.get("set-cookie") ?? []) as unknown as string[]).expect(200);
       expect(quantities(cart.body)).toEqual({ prd_a: 2 });
     });
   });
 
   describe("amounts", () => {
+    let session: Session;
     let sam: string[];
     beforeEach(async () => {
-      sam = (await loginAs(app, "sam@example.com", PASSWORD)).cookies;
+      session = await app.state.signIn("sam@example.com", PASSWORD);
+      sam = session.cookies;
     });
 
-    it("CRT-025 A-CART-14: iPhone dock (1999 ¢, 25 % off) × 3 totals 5997 ¢, takes 1499 ¢ off and leaves 4498 ¢ to pay", async () => {
+    it("CRT-025 iPhone dock (1999 ¢, 25 % off) × 3 totals 5997 ¢, takes 1499 ¢ off and leaves 4498 ¢ to pay", async () => {
       const res = await add(sam, "prd_dock", 3).expect(200);
 
       // 3 × 1999 = 5997 ¢; 25 % of 5997 = 1499.25 → 1499 ¢ (not 3 × 500 = 1500 ¢).
@@ -212,9 +208,10 @@ describe("cart API (A-CART)", () => {
       expect(res.body).toMatchObject({ subtotalCents: 5997, discountCents: 1499, payableCents: 4498 });
     });
 
-    it("CRT-028 A-CART-15: every line reports price, quantity, total and discount, and the cart its subtotal, discount and payable, in whole cents", async () => {
-      await add(sam, "prd_a", 2).expect(200);
-      await add(sam, "prd_b", 1).expect(200);
+    it("CRT-028 every line reports price, quantity, total and discount, and the cart its subtotal, discount and payable, in whole cents", async () => {
+      await app.state.addToCart(session, "prd_a", 2);
+      await app.state.addToCart(session, "prd_b", 1);
+
       const res = await getCart(sam).expect(200);
 
       for (const line of res.body.lines as Line[]) {
@@ -234,34 +231,34 @@ describe("cart API (A-CART)", () => {
   });
 
   describe("ownership", () => {
-    it("CRT-033 A-CART-16: changing or deleting a line from somebody else's cart answers exactly as a missing line, and leaves it alone", async () => {
-      const sam = (await loginAs(app, "sam@example.com", PASSWORD)).cookies;
-      const dana = (await loginAs(app, "dana@example.com", PASSWORD)).cookies;
-      const samsLine = (await add(sam, "prd_a", 1).expect(200)).body.lines[0].id;
+    it("CRT-033 changing or deleting a line from somebody else's cart answers exactly as a missing line, and leaves it alone", async () => {
+      const sam = await app.state.signIn("sam@example.com", PASSWORD);
+      const dana = (await app.state.signIn("dana@example.com", PASSWORD)).cookies;
+      const samsLine = (await app.state.addToCart(sam, "prd_a", 1)).lines[0].id;
 
-      const foreignPatch = await app.api.patch(`/cart/items/${samsLine}`).set("Cookie", dana).send({ quantity: 9 });
-      const missingPatch = await app.api.patch("/cart/items/line_missing").set("Cookie", dana).send({ quantity: 9 });
-      const foreignDelete = await app.api.delete(`/cart/items/${samsLine}`).set("Cookie", dana);
-      const missingDelete = await app.api.delete("/cart/items/line_missing").set("Cookie", dana);
+      const foreignPatch = await app.api.request({ method: "PATCH", url: `/cart/items/${samsLine}` }).set("Cookie", dana).send({ quantity: 9 });
+      const missingPatch = await app.api.request({ method: "PATCH", url: "/cart/items/line_missing" }).set("Cookie", dana).send({ quantity: 9 });
+      const foreignDelete = await app.api.request({ method: "DELETE", url: `/cart/items/${samsLine}` }).set("Cookie", dana);
+      const missingDelete = await app.api.request({ method: "DELETE", url: "/cart/items/line_missing" }).set("Cookie", dana);
 
       expect(foreignPatch.status).toBe(missingPatch.status);
       expect(foreignPatch.text).toBe(missingPatch.text);
       expect(foreignDelete.status).toBe(missingDelete.status);
       expect(foreignDelete.text).toBe(missingDelete.text);
-      expect(quantities((await getCart(sam).expect(200)).body)).toEqual({ prd_a: 1 });
+      expect(quantities((await getCart(sam.cookies).expect(200)).body)).toEqual({ prd_a: 1 });
     });
 
-    it("CRT-034 A-CART-17: a signed-out visitor changing a signed-in user's line gets the missing-line answer", async () => {
-      const sam = (await loginAs(app, "sam@example.com", PASSWORD)).cookies;
-      const samsLine = (await add(sam, "prd_a", 1).expect(200)).body.lines[0].id;
-      const guest = await guestWith("prd_b");
+    it("CRT-034 a signed-out visitor changing a signed-in user's line gets the missing-line answer", async () => {
+      const sam = await app.state.signIn("sam@example.com", PASSWORD);
+      const samsLine = (await app.state.addToCart(sam, "prd_a", 1)).lines[0].id;
+      const guest = (await app.state.guestWith(["prd_b"])).cookies;
 
-      const foreign = await app.api.patch(`/cart/items/${samsLine}`).set("Cookie", guest).send({ quantity: 9 });
-      const missing = await app.api.patch("/cart/items/line_missing").set("Cookie", guest).send({ quantity: 9 });
+      const foreign = await app.api.request({ method: "PATCH", url: `/cart/items/${samsLine}` }).set("Cookie", guest).send({ quantity: 9 });
+      const missing = await app.api.request({ method: "PATCH", url: "/cart/items/line_missing" }).set("Cookie", guest).send({ quantity: 9 });
 
       expect(foreign.status).toBe(404);
       expect(foreign.text).toBe(missing.text);
-      expect(quantities((await getCart(sam).expect(200)).body)).toEqual({ prd_a: 1 });
+      expect(quantities((await getCart(sam.cookies).expect(200)).body)).toEqual({ prd_a: 1 });
     });
   });
 });

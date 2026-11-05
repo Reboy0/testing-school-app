@@ -1,11 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { apiFetch, ApiError } from "../lib/api";
-import type { CataloguePage, Category } from "../lib/types";
-import { CatalogueFilters, CatalogueFilterValues } from "./CatalogueFilters";
-import { FormErrors } from "./FormErrors";
-import { ProductCard } from "./ProductCard";
+import { apiFetch, ApiError } from "@/lib/api";
+import type { CataloguePage, Category } from "@/lib/types";
+import { CatalogueFilters, CatalogueFilterValues } from "@/components/CatalogueFilters";
+import { FormErrors } from "@/components/FormErrors";
+import { ProductCard } from "@/components/ProductCard";
 
 const NO_FILTERS: CatalogueFilterValues = {
   q: "",

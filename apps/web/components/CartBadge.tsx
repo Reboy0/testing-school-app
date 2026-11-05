@@ -1,6 +1,6 @@
 "use client";
 
-import { useCart } from "../lib/cart";
+import { useCart } from "@/lib/cart";
 
 /**
  * CART-08: the count beside "Cart" is whatever the cart currently holds, on

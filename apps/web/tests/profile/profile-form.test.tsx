@@ -1,9 +1,9 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { ProfileForm } from "../../components/ProfileForm";
-import type { UserProfile } from "../../lib/types";
-import { jsonResponse } from "../support/api-stub";
+import { ProfileForm } from "@/components/ProfileForm";
+import type { UserProfile } from "@/lib/types";
+import { jsonResponse } from "@/tests/support/api-stub";
 
 beforeEach(() => {
   vi.unstubAllGlobals();

@@ -1,4 +1,4 @@
-import { hashPassword, verifyPassword } from "./crypto.util";
+import { hashPassword, verifyPassword } from "@src/common/crypto.util";
 
 describe("password hashing", () => {
   it("REG-029: produces a hash that is not the plaintext", async () => {
@@ -10,7 +10,7 @@ describe("password hashing", () => {
     expect(await verifyPassword("Password123!", await hashPassword("Password123!"))).toBe(true);
   });
 
-  it("REG-025 U-AUTH-07: rejects an incorrect password", async () => {
+  it("REG-025 rejects an incorrect password", async () => {
     expect(await verifyPassword("WrongPassword1", await hashPassword("Password123!"))).toBe(false);
   });
 });

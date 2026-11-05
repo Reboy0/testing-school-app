@@ -2,10 +2,10 @@
  * Registration (OpenCards suite REG, plan rows E-AUTH-01…02) and the legacy
  * sign-up check LOGIN-070. Every account is new and removed afterwards.
  */
-import { test } from "../../fixture/test";
-import { Tag } from "../../tags";
+import { test } from "@fixture/test";
+import { Tag } from "@tags";
 
-test("REG-003 E-AUTH-01: registering through /register lands on / with the new name in the header", { tag: Tag.Smoke }, async ({ unauthorizedUserApp: app, testData }) => {
+test("REG-003 registering through /register lands on / with the new name in the header", { tag: Tag.Smoke }, async ({ unauthorizedUserApp: app, testData }) => {
   const user = testData.user("register");
 
   await app.register.open();
@@ -14,7 +14,7 @@ test("REG-003 E-AUTH-01: registering through /register lands on / with the new n
   await app.header.expectSignedInAs(user.name);
 });
 
-test("REG-011 E-AUTH-02: a weak password and then a taken email are each reported, and the page stays on /register", async ({ unauthorizedUserApp: app, createdUser, testData }) => {
+test("REG-011 a weak password and then a taken email are each reported, and the page stays on /register", async ({ unauthorizedUserApp: app, createdUser, testData }) => {
   await app.register.open();
   await app.register.fill({ ...testData.user("weak"), password: "short" });
   await app.register.submit();

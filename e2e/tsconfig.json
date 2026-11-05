@@ -2,8 +2,48 @@
   "extends": "../tsconfig.base.json",
   "compilerOptions": {
     "target": "ES2022",
-    "lib": ["ES2022", "DOM"],
-    "noEmit": true
+    "lib": [
+      "ES2022",
+      "DOM"
+    ],
+    "noEmit": true,
+    "baseUrl": ".",
+    "paths": {
+      "@app": [
+        "app/index.ts"
+      ],
+      "@app/*": [
+        "app/*"
+      ],
+      "@db": [
+        "db/index.ts"
+      ],
+      "@db/*": [
+        "db/*"
+      ],
+      "@fixture/*": [
+        "fixture/*"
+      ],
+      "@data": [
+        "data/index.ts"
+      ],
+      "@data/*": [
+        "data/*"
+      ],
+      "@utils/*": [
+        "utils/*"
+      ],
+      "@env": [
+        "env.ts"
+      ],
+      "@tags": [
+        "tags.ts"
+      ]
+    },
+    "module": "esnext",
+    "moduleResolution": "bundler"
   },
-  "include": ["."]
+  "include": [
+    "."
+  ]
 }

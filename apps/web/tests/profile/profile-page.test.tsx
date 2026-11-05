@@ -1,8 +1,8 @@
 import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import ProfilePage from "../../app/profile/page";
-import type { Address, UserProfile } from "../../lib/types";
-import { jsonResponse } from "../support/api-stub";
+import ProfilePage from "@/app/profile/page";
+import type { Address, UserProfile } from "@/lib/types";
+import { jsonResponse } from "@/tests/support/api-stub";
 
 const push = vi.fn();
 

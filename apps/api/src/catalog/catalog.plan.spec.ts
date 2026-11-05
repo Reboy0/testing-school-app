@@ -2,11 +2,11 @@
  * Unit cases from docs/test-plan.md §6.3: the catalogue's filters, ordering,
  * paging and sale prices, with every expected value worked out by hand.
  */
-import { effectivePriceCents } from "../common/money";
-import { totalPages } from "../common/pagination";
-import { CatalogService } from "./catalog.service";
-import { categoryWhere, priceWhere, searchWhere } from "./product-filters";
-import { withIds } from "../../test/utils/ids";
+import { effectivePriceCents } from "@src/common/money";
+import { totalPages } from "@src/common/pagination";
+import { CatalogService } from "@src/catalog/catalog.service";
+import { categoryWhere, priceWhere, searchWhere } from "@src/catalog/product-filters";
+import { withIds } from "@test/utils/ids";
 
 function row(id: string, name: string, priceCents: number) {
   return {
@@ -28,18 +28,18 @@ function serviceReturning(rows: ReturnType<typeof row>[]) {
 }
 
 describe("product filters", () => {
-  it("SEARCH-001 U-CAT-01: a search matches part of the name ignoring case, and an empty search does not filter", () => {
+  it("SEARCH-001 a search matches part of the name ignoring case, and an empty search does not filter", () => {
     expect(searchWhere("Dock")).toEqual({ name: { contains: "Dock", mode: "insensitive" } });
     expect(searchWhere("")).toBeNull();
     expect(searchWhere(undefined)).toBeNull();
   });
 
-  it("SEARCH-005 U-CAT-02: a category filter narrows to that category, and no category does not filter", () => {
+  it("SEARCH-005 a category filter narrows to that category, and no category does not filter", () => {
     expect(categoryWhere("toys")).toEqual({ categories: { some: { category: { slug: "toys" } } } });
     expect(categoryWhere(undefined)).toBeNull();
   });
 
-  it("SEARCH-014 U-CAT-03: price bounds are inclusive for min only, max only and both", () => {
+  it("SEARCH-014 price bounds are inclusive for min only, max only and both", () => {
     expect(priceWhere(500, undefined)).toEqual({ priceCents: { gte: 500 } });
     expect(priceWhere(undefined, 1500)).toEqual({ priceCents: { lte: 1500 } });
     expect(priceWhere(500, 1500)).toEqual({ priceCents: { gte: 500, lte: 1500 } });
@@ -55,7 +55,7 @@ describe("catalogue ordering", () => {
     row("prd_d", "Desk", 1000),
   ];
 
-  it("SORT-001 U-CAT-04: sorts by name, and by price as a number in both directions", async () => {
+  it("SORT-001 sorts by name, and by price as a number in both directions", async () => {
     const names = async (sort: "name_asc" | "price_asc" | "price_desc") =>
       (await serviceReturning(rows).list({ sort, page: 1 })).items.map((item) => item.name);
 
@@ -65,7 +65,7 @@ describe("catalogue ordering", () => {
     expect(await names("price_desc")).toEqual(["Chair", "Bottle", "Desk", "Apple"]);
   });
 
-  it("SORT-002 U-CAT-04: products of equal price come back in the same order whatever order the database returned them in", async () => {
+  it("SORT-002 products of equal price come back in the same order whatever order the database returned them in", async () => {
     const forwards = await serviceReturning(rows).list({ sort: "price_asc", page: 1 });
     const backwards = await serviceReturning([...rows].reverse()).list({ sort: "price_asc", page: 1 });
 
@@ -81,7 +81,7 @@ describe("totalPages", () => {
     [13, 2],
     [24, 2],
     [25, 3],
-  ]))("%s U-CAT-05: %i products at 12 a page need %i pages", (_id, products, pages) => {
+  ]))("%s %i products at 12 a page need %i pages", (_id, products, pages) => {
     expect(totalPages(products, 12)).toBe(pages);
   });
 });
@@ -96,7 +96,7 @@ describe("effectivePriceCents", () => {
     [1999, 25, 1499],
     // 999 × 10 % = 99.9 ¢ off → 100 ¢ → 899 ¢.
     [999, 10, 899],
-  ]))("%s U-CAT-07: %i ¢ at %i %% off costs %i whole cents", (_id, price, percent, expected) => {
+  ]))("%s %i ¢ at %i %% off costs %i whole cents", (_id, price, percent, expected) => {
     const result = effectivePriceCents(price, percent);
 
     expect(result).toBe(expected);

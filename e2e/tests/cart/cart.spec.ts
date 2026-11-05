@@ -2,16 +2,18 @@
  * The cart (suite CRT, plan rows E-CART-01…06), with seeded products:
  * iPhone dock (19.99, 25 % off) and Desk lamp (34.50).
  */
-import { Application } from "../../app";
-import { expect, test } from "../../fixture/test";
-import { PRODUCTS } from "../../data";
-import { getCartLines } from "../../db";
-import { Tag } from "../../tags";
+import { addToCart } from "@school/common";
+import { Application } from "@app";
+import { expect, test } from "@fixture/test";
+import { PRODUCTS } from "@data";
+import { getCartLines } from "@db";
+import { Tag } from "@tags";
+import { findProduct } from "@utils/products";
 
 const LAMP = PRODUCTS.deskLamp.name;
 const DOCK = PRODUCTS.iphoneDock.name;
 
-test("CRT-003 E-CART-01: a guest's cart is still there after a reload and after closing and reopening the page", { tag: Tag.Smoke }, async ({ unauthorizedUserApp: app, context, page }) => {
+test("CRT-003 a guest's cart is still there after a reload and after closing and reopening the page", { tag: Tag.Smoke }, async ({ unauthorizedUserApp: app, context, page }) => {
   await app.catalogue.addToCart(LAMP);
   await app.header.expectCartCount(1);
 
@@ -25,7 +27,7 @@ test("CRT-003 E-CART-01: a guest's cart is still there after a reload and after 
   await reopened.header.expectCartCount(1);
 });
 
-test("CRT-009 E-CART-02: adding the same product twice gives one line of 2, and the card says 2 are in the cart", async ({ unauthorizedUserApp: app }) => {
+test("CRT-009 adding the same product twice gives one line of 2, and the card says 2 are in the cart", async ({ unauthorizedUserApp: app }) => {
   await app.catalogue.addToCart(LAMP);
   await app.catalogue.products.addToCart(LAMP);
   await app.catalogue.products.expectInCart(LAMP, 2);
@@ -35,7 +37,7 @@ test("CRT-009 E-CART-02: adding the same product twice gives one line of 2, and 
   await app.cart.expectQuantity(LAMP, 2);
 });
 
-test("CRT-015 E-CART-03: on /cart, increasing, decreasing and deleting a line keep the totals and the badge right after every step", async ({ unauthorizedUserApp: app }) => {
+test("CRT-015 on /cart, increasing, decreasing and deleting a line keep the totals and the badge right after every step", async ({ unauthorizedUserApp: app }) => {
   await app.catalogue.addToCart(LAMP);
   await app.cart.open();
 
@@ -52,9 +54,9 @@ test("CRT-015 E-CART-03: on /cart, increasing, decreasing and deleting a line ke
   await app.header.expectCartCount(0);
 });
 
-test("CRT-020 E-CART-04: a guest's cart is merged into an account that already has one: quantities add up and nothing is lost", async ({ unauthorizedUserApp: app, createdUser, api, db }) => {
+test("CRT-020 a guest's cart is merged into an account that already has one: quantities add up and nothing is lost", async ({ unauthorizedUserApp: app, createdUser, api, db }) => {
   // createdUser's API context is signed in as that account: its cart holds one lamp.
-  await api.addToCart((await api.findProduct(LAMP)).id, 1);
+  await addToCart(api, (await findProduct(api, LAMP)).id, 1);
 
   await app.catalogue.addToCart(LAMP);
   await app.catalogue.products.addToCart(LAMP);
@@ -77,7 +79,7 @@ test("CRT-020 E-CART-04: a guest's cart is merged into an account that already h
   ]);
 });
 
-test("CRT-026 E-CART-05: iPhone dock (19.99, 25 % off) × 3 shows a total of 59.97, a discount of 14.99 and 44.98 to pay", async ({ unauthorizedUserApp: app }) => {
+test("CRT-026 iPhone dock (19.99, 25 % off) × 3 shows a total of 59.97, a discount of 14.99 and 44.98 to pay", async ({ unauthorizedUserApp: app }) => {
   await app.catalogue.addToCart(DOCK);
   await app.cart.open();
   await app.cart.increase(DOCK, 2);
@@ -88,7 +90,7 @@ test("CRT-026 E-CART-05: iPhone dock (19.99, 25 % off) × 3 shows a total of 59.
   await app.cart.expectLineText(DOCK, "$44.98");
 });
 
-test("CRT-035 E-CART-06: after signing out, the signed-in user's cart is no longer shown", async ({ app }) => {
+test("CRT-035 after signing out, the signed-in user's cart is no longer shown", async ({ app }) => {
   await app.catalogue.addToCart(LAMP);
   await app.header.expectCartCount(1);
 

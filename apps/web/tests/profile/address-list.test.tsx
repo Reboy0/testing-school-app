@@ -1,9 +1,9 @@
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { AddressList } from "../../components/AddressList";
-import type { Address } from "../../lib/types";
-import { jsonResponse } from "../support/api-stub";
+import { AddressList } from "@/components/AddressList";
+import type { Address } from "@/lib/types";
+import { jsonResponse } from "@/tests/support/api-stub";
 
 beforeEach(() => {
   vi.unstubAllGlobals();

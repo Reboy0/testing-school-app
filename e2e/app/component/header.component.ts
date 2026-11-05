@@ -1,5 +1,5 @@
 import { expect, type Locator } from "@playwright/test";
-import { Component } from "../pageHolder";
+import { Component } from "@app/pageHolder";
 
 /** The site header: navigation, the cart badge, the session controls and the theme toggle. */
 export class Header extends Component {

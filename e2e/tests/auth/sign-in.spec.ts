@@ -4,10 +4,10 @@
  * are about the session itself, so they go through the sign-in form rather
  * than the fixture's API sign-in.
  */
-import { test } from "../../fixture/test";
-import { Tag } from "../../tags";
+import { test } from "@fixture/test";
+import { Tag } from "@tags";
 
-test("LOGIN-007 E-AUTH-03: after signing in, /profile survives a reload still signed in", { tag: Tag.Smoke }, async ({ unauthorizedUserApp: app, createdUser }) => {
+test("LOGIN-007 after signing in, /profile survives a reload still signed in", { tag: Tag.Smoke }, async ({ unauthorizedUserApp: app, createdUser }) => {
   await app.signIn.signInFromScratch(createdUser);
 
   await app.profile.open();
@@ -18,7 +18,7 @@ test("LOGIN-007 E-AUTH-03: after signing in, /profile survives a reload still si
   await app.profile.expectUrl("/profile");
 });
 
-test("LOGIN-013 E-AUTH-04: a wrong password shows an error and stays on the sign-in page", async ({ unauthorizedUserApp: app, createdUser }) => {
+test("LOGIN-013 a wrong password shows an error and stays on the sign-in page", async ({ unauthorizedUserApp: app, createdUser }) => {
   await app.signIn.open();
   await app.signIn.signIn({ email: createdUser.email, password: "WrongPassword1" });
 
@@ -26,7 +26,7 @@ test("LOGIN-013 E-AUTH-04: a wrong password shows an error and stays on the sign
   await app.signIn.expectUrl("/login");
 });
 
-test("LOGIN-024 E-AUTH-05: a guest sent from /profile to sign in comes back to /profile afterwards", async ({ unauthorizedUserApp: app, createdUser }) => {
+test("LOGIN-024 a guest sent from /profile to sign in comes back to /profile afterwards", async ({ unauthorizedUserApp: app, createdUser }) => {
   await app.profile.visit();
   await app.signIn.expectUrl(/\/login\?returnTo=%2Fprofile/);
   await app.signIn.signIn(createdUser);
@@ -34,7 +34,7 @@ test("LOGIN-024 E-AUTH-05: a guest sent from /profile to sign in comes back to /
   await app.profile.expectUrl("/profile");
 });
 
-test("LOGIN-028 E-AUTH-09: after Sign out, a reload and Back both show a guest, and /profile asks for sign-in again", async ({ app, createdUser }) => {
+test("LOGIN-028 after Sign out, a reload and Back both show a guest, and /profile asks for sign-in again", async ({ app, createdUser }) => {
   await app.profile.open();
   await app.profile.expectEmail(createdUser.email);
 
@@ -50,7 +50,7 @@ test("LOGIN-028 E-AUTH-09: after Sign out, a reload and Back both show a guest, 
   await app.signIn.expectLoaded();
 });
 
-test("LOGIN-032 E-AUTH-10: clicking your name in the header opens /profile", async ({ app, createdUser }) => {
+test("LOGIN-032 clicking your name in the header opens /profile", async ({ app, createdUser }) => {
   await app.header.openProfileByName(createdUser.name);
 
   await app.profile.expectLoaded();

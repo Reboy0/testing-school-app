@@ -1,4 +1,4 @@
-import { addToCartSchema, catalogueQuerySchema, updateCartLineSchema } from "./catalogue";
+import { addToCartSchema, catalogueQuerySchema, updateCartLineSchema } from "#catalogue";
 
 describe("catalogueQuerySchema", () => {
   it("VAL-247: defaults to the first page sorted by name", () => {

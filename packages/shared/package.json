@@ -18,5 +18,11 @@
     "jest-junit": "16.0.0",
     "ts-jest": "^29.1.2",
     "typescript": "^5.4.5"
+  },
+  "imports": {
+    "#*": {
+      "types": "./dist/*.d.ts",
+      "default": "./dist/*.js"
+    }
   }
 }

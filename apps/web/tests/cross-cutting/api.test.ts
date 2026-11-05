@@ -1,5 +1,5 @@
 import { describe, expect, it, vi, afterEach } from "vitest";
-import { apiFetch, ApiError } from "../../lib/api";
+import { apiFetch, ApiError } from "@/lib/api";
 
 function mockResponse(status: number, body: unknown) {
   return { ok: status < 400, status, json: async () => body } as Response;

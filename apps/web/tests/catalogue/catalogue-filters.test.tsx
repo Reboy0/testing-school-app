@@ -1,8 +1,8 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
-import { CatalogueFilters } from "../../components/CatalogueFilters";
-import type { Category } from "../../lib/types";
+import { CatalogueFilters } from "@/components/CatalogueFilters";
+import type { Category } from "@/lib/types";
 
 const categories: Category[] = [
   { id: "cat_tools", slug: "tools", name: "Tools" },

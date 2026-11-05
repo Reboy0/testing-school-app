@@ -5,14 +5,14 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import HomePage from "../../app/page";
-import { SiteHeader } from "../../components/SiteHeader";
-import { ThemeToggle } from "../../components/ThemeToggle";
-import { CartProvider } from "../../lib/cart";
-import { SessionProvider } from "../../lib/session";
-import { withIds } from "../utils/ids";
-import { cartOf, page, product, sam } from "../data/builders";
-import { jsonResponse, stubApi, unauthenticated } from "../support/api-stub";
+import HomePage from "@/app/page";
+import { SiteHeader } from "@/components/SiteHeader";
+import { ThemeToggle } from "@/components/ThemeToggle";
+import { CartProvider } from "@/lib/cart";
+import { SessionProvider } from "@/lib/session";
+import { withIds } from "@/tests/utils/ids";
+import { cartOf, page, product, sam } from "@/tests/data/builders";
+import { jsonResponse, stubApi, unauthenticated } from "@/tests/support/api-stub";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn() }),
@@ -45,7 +45,7 @@ const renderHome = () =>
   );
 
 describe("HomePage", () => {
-  it("HP-001 C-HOME-01: a guest is told what the app is and offered sign-in and registration, with no greeting", async () => {
+  it("HP-001 a guest is told what the app is and offered sign-in and registration, with no greeting", async () => {
     stubShop(unauthenticated);
     renderHome();
 
@@ -55,7 +55,7 @@ describe("HomePage", () => {
     expect(screen.queryByText(/Welcome back/)).not.toBeInTheDocument();
   });
 
-  it("HP-003 C-HOME-02: a signed-in user is greeted by name with a link to their profile, and no guest prompts", async () => {
+  it("HP-003 a signed-in user is greeted by name with a link to their profile, and no guest prompts", async () => {
     stubShop(() => jsonResponse(200, sam));
     renderHome();
 
@@ -65,7 +65,7 @@ describe("HomePage", () => {
     expect(screen.queryByRole("link", { name: "Create an account" })).not.toBeInTheDocument();
   });
 
-  it("HP-005 C-HOME-03: while the session loads it shows loading, and neither the guest prompts nor a greeting", () => {
+  it("HP-005 while the session loads it shows loading, and neither the guest prompts nor a greeting", () => {
     stubShop(() => new Promise<Response>(() => {}));
     renderHome();
 
@@ -77,7 +77,7 @@ describe("HomePage", () => {
   it.each(withIds("HP-006", "HP-007", [
     ["a guest", unauthenticated],
     ["a signed-in user", () => jsonResponse(200, sam)],
-  ]))("%s C-HOME-04: the catalogue is shown to %s", async (_id, _who, session) => {
+  ]))("%s the catalogue is shown to %s", async (_id, _who, session) => {
     stubShop(session);
     renderHome();
 
@@ -88,7 +88,7 @@ describe("HomePage", () => {
 });
 
 describe("ThemeToggle", () => {
-  it("TH-001 C-THEME-01: has an accessible name and switches light ↔ dark", async () => {
+  it("TH-001 has an accessible name and switches light ↔ dark", async () => {
     render(<ThemeToggle />);
 
     const toggle = await screen.findByRole("button", { name: "Switch to the dark theme" });
@@ -105,7 +105,7 @@ describe("ThemeToggle", () => {
   it.each(withIds("TH-002", "TH-003", [
     ["a guest", unauthenticated],
     ["a signed-in user", () => jsonResponse(200, sam)],
-  ]))("%s C-THEME-01: the header offers the toggle to %s", async (_id, _who, session) => {
+  ]))("%s the header offers the toggle to %s", async (_id, _who, session) => {
     stubShop(session);
     render(
       <SessionProvider>
@@ -119,7 +119,7 @@ describe("ThemeToggle", () => {
     expect(screen.getByRole("button", { name: /Switch to the (dark|light) theme/ })).toBeInTheDocument();
   });
 
-  it("TH-007 C-THEME-02: the choice is written to storage, and a stored choice is read when the toggle mounts", async () => {
+  it("TH-007 the choice is written to storage, and a stored choice is read when the toggle mounts", async () => {
     const first = render(<ThemeToggle />);
     await userEvent.click(await screen.findByRole("button", { name: "Switch to the dark theme" }));
     expect(window.localStorage.getItem("theme")).toBe("dark");

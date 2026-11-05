@@ -13,8 +13,8 @@ import {
   resetPasswordSchema,
   updateCartLineSchema,
   updateProfileSchema,
-} from "./index";
-import { withIds } from "./testing/ids";
+} from "#index";
+import { withIds } from "#testing/ids";
 
 type Schema = { safeParse(input: unknown): { success: boolean; error?: { flatten(): { fieldErrors: Record<string, string[] | undefined> } } } };
 

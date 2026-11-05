@@ -1,5 +1,5 @@
-import { TestApp, createTestApp } from "../../fixture/app";
-import { createUser } from "../../fixture/seed";
+import { TestApp, createTestApp } from "@test/fixture/app";
+import { createUser } from "@test/fixture/seed";
 
 describe("session cookie security attributes", () => {
   let app: TestApp;
@@ -22,7 +22,7 @@ describe("session cookie security attributes", () => {
 
   async function loginCookies(): Promise<string[]> {
     const res = await app.api
-      .post("/auth/login")
+      .request({ method: "POST", url: "/auth/login" })
       .send({ email: "sam@example.com", password: "Password123!" })
       .expect(200);
     return (res.get("set-cookie") ?? []) as unknown as string[];
@@ -55,7 +55,7 @@ describe("session cookie security attributes", () => {
     });
 
     const res = await app.api
-      .post("/cart/items")
+      .request({ method: "POST", url: "/cart/items" })
       .send({ productId: product.id, quantity: 1 })
       .expect(200);
 
@@ -79,9 +79,9 @@ describe("session cookie security attributes", () => {
 
   it("XC-031: clears the cookies with the same attributes it set them with", async () => {
     process.env.CROSS_SITE_COOKIES = "true";
-    const cookies = await loginCookies();
+    const { cookies } = await app.state.signIn("sam@example.com", "Password123!");
 
-    const res = await app.api.post("/auth/logout").set("Cookie", cookies).expect(204);
+    const res = await app.api.request({ method: "POST", url: "/auth/logout" }).set("Cookie", cookies).expect(204);
 
     const cleared = (res.get("set-cookie") ?? []) as unknown as string[];
     expect(cleared).toHaveLength(2);

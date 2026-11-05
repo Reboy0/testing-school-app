@@ -1,8 +1,8 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { ResetPasswordForm } from "../../components/ResetPasswordForm";
-import { jsonResponse } from "../support/api-stub";
+import { ResetPasswordForm } from "@/components/ResetPasswordForm";
+import { jsonResponse } from "@/tests/support/api-stub";
 
 const push = vi.fn();
 vi.mock("next/navigation", () => ({

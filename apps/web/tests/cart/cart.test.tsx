@@ -1,9 +1,9 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { CartProvider, useCart } from "../../lib/cart";
-import type { Cart } from "../../lib/types";
-import { jsonResponse } from "../support/api-stub";
+import { CartProvider, useCart } from "@/lib/cart";
+import type { Cart } from "@/lib/types";
+import { jsonResponse } from "@/tests/support/api-stub";
 
 beforeEach(() => {
   vi.unstubAllGlobals();

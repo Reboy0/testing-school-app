@@ -1,14 +1,17 @@
-import { ApiClient, type User } from "../api";
-import { PageHolder } from "./pageHolder";
-import { Header } from "./component/header.component";
-import { Cart } from "./page/cart.page";
-import { Catalogue } from "./page/catalogue.page";
-import { ForgotPassword } from "./page/forgot-password.page";
-import { Home } from "./page/home.page";
-import { Profile } from "./page/profile.page";
-import { Register } from "./page/register.page";
-import { ResetPassword } from "./page/reset-password.page";
-import { SignIn } from "./page/sign-in.page";
+import { expect } from "@playwright/test";
+import { ApiClient, signIn, type Credentials } from "@school/common";
+import { env } from "@env";
+import { addSessionCookies } from "@utils/session";
+import { PageHolder } from "@app/pageHolder";
+import { Header } from "@app/component/header.component";
+import { Cart } from "@app/page/cart.page";
+import { Catalogue } from "@app/page/catalogue.page";
+import { ForgotPassword } from "@app/page/forgot-password.page";
+import { Home } from "@app/page/home.page";
+import { Profile } from "@app/page/profile.page";
+import { Register } from "@app/page/register.page";
+import { ResetPassword } from "@app/page/reset-password.page";
+import { SignIn } from "@app/page/sign-in.page";
 
 /** Every page of the web app, reached through one object: `app.catalogue.open()`, `app.cart.expectEmpty()`. */
 export class Application extends PageHolder {
@@ -28,8 +31,10 @@ export class Application extends PageHolder {
   }
 
   /** Signs this browser in through the API — the session cookies land in its context. */
-  async signInThroughApi(user: Pick<User, "email" | "password">) {
-    await new ApiClient(this.page.request).signIn(user);
+  async signInThroughApi({ email, password }: Credentials) {
+    const res = await signIn(new ApiClient(env.API_URL), { email, password });
+    expect(res.status, res.text).toBe(200);
+    await addSessionCookies(this.page.context(), res);
   }
 
   async goBack() {

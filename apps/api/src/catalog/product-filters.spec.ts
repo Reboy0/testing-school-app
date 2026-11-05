@@ -1,4 +1,4 @@
-import { categoryWhere, searchWhere } from "./product-filters";
+import { categoryWhere, searchWhere } from "@src/catalog/product-filters";
 
 describe("searchWhere", () => {
   it("SEARCH-023: matches the name anywhere in it, ignoring case", () => {

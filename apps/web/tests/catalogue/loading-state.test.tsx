@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { LoadingState } from "../../components/LoadingState";
+import { LoadingState } from "@/components/LoadingState";
 
 beforeEach(() => {
   vi.useFakeTimers();

@@ -1,6 +1,5 @@
-import { loginAs } from "../../client/requests";
-import { TestApp, createTestApp } from "../../fixture/app";
-import { createUser } from "../../fixture/seed";
+import { TestApp, createTestApp } from "@test/fixture/app";
+import { createUser } from "@test/fixture/seed";
 
 describe("addresses", () => {
   let app: TestApp;
@@ -29,20 +28,21 @@ describe("addresses", () => {
   };
 
   it("PROF-027: lists only your own addresses", async () => {
-    const sam = await loginAs(app, "sam@example.com", "Password123!");
-    const dana = await loginAs(app, "dana@example.com", "Password123!");
-    await app.api.post("/users/me/addresses").set("Cookie", sam.cookies).send(homeAddress).expect(201);
-    await app.api.post("/users/me/addresses").set("Cookie", dana.cookies).send(workAddress).expect(201);
+    const sam = await app.state.signIn("sam@example.com", "Password123!");
+    const dana = await app.state.signIn("dana@example.com", "Password123!");
 
-    const res = await app.api.get("/users/me/addresses").set("Cookie", sam.cookies).expect(200);
+    await app.state.addAddress(sam.userId, homeAddress);
+    await app.state.addAddress(dana.userId, workAddress);
+
+    const res = await app.api.request({ method: "GET", url: "/users/me/addresses" }).set("Cookie", sam.cookies).expect(200);
     expect(res.body).toHaveLength(1);
     expect(res.body[0].label).toBe("Home");
   });
 
   it("PROF-028: makes the first address the default", async () => {
-    const { cookies } = await loginAs(app, "sam@example.com", "Password123!");
+    const { cookies } = await app.state.signIn("sam@example.com", "Password123!");
     const res = await app.api
-      .post("/users/me/addresses")
+      .request({ method: "POST", url: "/users/me/addresses" })
       .set("Cookie", cookies)
       .send(homeAddress)
       .expect(201);
@@ -50,20 +50,17 @@ describe("addresses", () => {
   });
 
   it("PROF-029: demotes the previous default when a second address is created as default", async () => {
-    const { cookies } = await loginAs(app, "sam@example.com", "Password123!");
-    const first = await app.api
-      .post("/users/me/addresses")
-      .set("Cookie", cookies)
-      .send(homeAddress)
-      .expect(201);
+    const { userId, cookies } = await app.state.signIn("sam@example.com", "Password123!");
+    const first = await app.state.addAddress(userId, homeAddress);
+
     const second = await app.api
-      .post("/users/me/addresses")
+      .request({ method: "POST", url: "/users/me/addresses" })
       .set("Cookie", cookies)
       .send({ ...workAddress, isDefault: true })
       .expect(201);
 
-    const res = await app.api.get("/users/me/addresses").set("Cookie", cookies).expect(200);
-    const updatedFirst = res.body.find((address: { id: string }) => address.id === first.body.id);
+    const res = await app.api.request({ method: "GET", url: "/users/me/addresses" }).set("Cookie", cookies).expect(200);
+    const updatedFirst = res.body.find((address: { id: string }) => address.id === first.id);
     const updatedSecond = res.body.find((address: { id: string }) => address.id === second.body.id);
     expect(updatedFirst.isDefault).toBe(false);
     // USER-04: "at most one default address" is only half the clause. Asserting
@@ -74,16 +71,12 @@ describe("addresses", () => {
   });
 
   it("PROF-030: refuses to update an address you do not own", async () => {
-    const sam = await loginAs(app, "sam@example.com", "Password123!");
-    const dana = await loginAs(app, "dana@example.com", "Password123!");
-    const created = await app.api
-      .post("/users/me/addresses")
-      .set("Cookie", sam.cookies)
-      .send(homeAddress)
-      .expect(201);
+    const sam = await app.state.signIn("sam@example.com", "Password123!");
+    const dana = await app.state.signIn("dana@example.com", "Password123!");
+    const created = await app.state.addAddress(sam.userId, homeAddress);
 
     const res = await app.api
-      .patch(`/users/me/addresses/${created.body.id}`)
+      .request({ method: "PATCH", url: `/users/me/addresses/${created.id}` })
       .set("Cookie", dana.cookies)
       .send({ label: "Hacked" })
       .expect(403);
@@ -91,16 +84,12 @@ describe("addresses", () => {
   });
 
   it("PROF-031: deletes an address", async () => {
-    const { cookies } = await loginAs(app, "sam@example.com", "Password123!");
-    const created = await app.api
-      .post("/users/me/addresses")
-      .set("Cookie", cookies)
-      .send(homeAddress)
-      .expect(201);
+    const { userId, cookies } = await app.state.signIn("sam@example.com", "Password123!");
+    const created = await app.state.addAddress(userId, homeAddress);
 
-    await app.api.delete(`/users/me/addresses/${created.body.id}`).set("Cookie", cookies).expect(204);
+    await app.api.request({ method: "DELETE", url: `/users/me/addresses/${created.id}` }).set("Cookie", cookies).expect(204);
 
-    const res = await app.api.get("/users/me/addresses").set("Cookie", cookies).expect(200);
+    const res = await app.api.request({ method: "GET", url: "/users/me/addresses" }).set("Cookie", cookies).expect(200);
     expect(res.body).toHaveLength(0);
   });
 });

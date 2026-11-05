@@ -1,6 +1,6 @@
 "use client";
 
-import { CartPanel } from "../../components/CartPanel";
+import { CartPanel } from "@/components/CartPanel";
 
 export default function CartPage() {
   return (

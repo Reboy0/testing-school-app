@@ -2,13 +2,13 @@
  * Profile and addresses (suite PROF, plan rows E-USER-01…03). The browser
  * starts signed in through the API; the database is checked as well as the page.
  */
-import { expect, test } from "../../fixture/test";
-import { getAddresses, getUserByEmail } from "../../db";
+import { expect, test } from "@fixture/test";
+import { getAddresses, getUserByEmail } from "@db";
 
 const HOME = { label: "Home", line1: "1 Main St", city: "Kyiv", postalCode: "01001", country: "UA" };
 const WORK = { label: "Work", line1: "2 Khreshchatyk", city: "Lviv", postalCode: "79000", country: "UA" };
 
-test("PROF-010 E-USER-01: a new name and phone saved on /profile are there after a reload, and the header shows the new name", async ({ app, createdUser, db }) => {
+test("PROF-010 a new name and phone saved on /profile are there after a reload, and the header shows the new name", async ({ app, createdUser, db }) => {
   await app.profile.open();
 
   await app.profile.saveProfile({ name: "Grace Hopper", phone: "+380501234567" });
@@ -21,7 +21,7 @@ test("PROF-010 E-USER-01: a new name and phone saved on /profile are there after
   await app.header.expectNotSignedInAs(createdUser.name);
 });
 
-test("PROF-022 E-USER-02: add two addresses, make the second the default, delete the first — the list and the Default mark are right after each step", async ({ app, createdUser, db }) => {
+test("PROF-022 add two addresses, make the second the default, delete the first — the list and the Default mark are right after each step", async ({ app, createdUser, db }) => {
   await app.profile.open();
 
   await app.profile.addAddress(HOME);
@@ -44,7 +44,7 @@ test("PROF-022 E-USER-02: add two addresses, make the second the default, delete
   await app.profile.expectDefault("Work");
 });
 
-test("PROF-026 E-USER-03: there is no separate addresses page — /addresses is a 404", async ({ app }) => {
+test("PROF-026 there is no separate addresses page — /addresses is a 404", async ({ app }) => {
   const res = await app.goto("/addresses");
 
   expect(res?.status()).toBe(404);

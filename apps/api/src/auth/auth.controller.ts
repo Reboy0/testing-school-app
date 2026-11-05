@@ -10,12 +10,12 @@ import {
   resetPasswordSchema,
   ResetPasswordInput,
 } from "@school/shared";
-import { CART_COOKIE, cartCookieOptions } from "../cart/cart-cookie";
-import { CartService } from "../cart/cart.service";
-import { cookieSecurity } from "../common/config";
-import { AppError } from "../common/error-response";
-import { ZodValidationPipe } from "../common/zod-validation.pipe";
-import { AuthService } from "./auth.service";
+import { CART_COOKIE, cartCookieOptions } from "@src/cart/cart-cookie";
+import { CartService } from "@src/cart/cart.service";
+import { cookieSecurity } from "@src/common/config";
+import { AppError } from "@src/common/error-response";
+import { ZodValidationPipe } from "@src/common/zod-validation.pipe";
+import { AuthService } from "@src/auth/auth.service";
 
 const BASE_COOKIE_OPTIONS: CookieOptions = {
   httpOnly: true,

@@ -1,5 +1,5 @@
 import { expect, type Locator } from "@playwright/test";
-import { AppPage } from "../abstractClasses";
+import { AppPage } from "@app/abstractClasses";
 
 export class Cart extends AppPage {
   readonly path = "/cart";

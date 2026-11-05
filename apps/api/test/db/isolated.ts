@@ -5,7 +5,7 @@
  */
 import { randomUUID } from "node:crypto";
 import { Prisma, PrismaClient } from "@prisma/client";
-import { fingerprint } from "./db-helpers";
+import { fingerprint } from "@test/db/db-helpers";
 
 export const prisma = new PrismaClient();
 

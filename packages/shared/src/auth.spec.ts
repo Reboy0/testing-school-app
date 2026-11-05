@@ -1,5 +1,5 @@
-import { registerSchema } from "./auth";
-import { withIds } from "./testing/ids";
+import { registerSchema } from "#auth";
+import { withIds } from "#testing/ids";
 
 describe("registerSchema", () => {
   const valid = { email: "a@b.com", password: "Password123!", name: "Ada" };

@@ -1,10 +1,10 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { apiFetch, ApiError } from "../lib/api";
-import type { FieldErrors, UserProfile } from "../lib/types";
-import { Field } from "./Field";
-import { FormErrors } from "./FormErrors";
+import { apiFetch, ApiError } from "@/lib/api";
+import type { FieldErrors, UserProfile } from "@/lib/types";
+import { Field } from "@/components/Field";
+import { FormErrors } from "@/components/FormErrors";
 
 export function ProfileForm({ profile }: { profile: UserProfile }) {
   const [name, setName] = useState(profile.name);

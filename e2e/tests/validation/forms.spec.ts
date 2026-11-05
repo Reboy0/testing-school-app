@@ -3,8 +3,8 @@
  * invalid value through the real UI and API, shows the error beside the
  * field it belongs to, marks that field invalid, and does not move on.
  */
-import { test } from "../../fixture/test";
-import { withIds } from "../../utils/ids";
+import { test } from "@fixture/test";
+import { withIds } from "@utils/ids";
 
 for (const [id, email, why] of withIds("VAL-229", "VAL-232", [
   ["plainaddress", "no @"],

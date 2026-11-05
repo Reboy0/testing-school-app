@@ -25,18 +25,18 @@ import {
   type UapFieldName,
   type UapReportDraft,
 } from "@school/shared";
-import { apiFetch, ApiError } from "../../lib/api";
-import type { FieldErrors, UapReport } from "../../lib/types";
-import { CheckboxField } from "../CheckboxField";
-import { CheckboxGroupField } from "../CheckboxGroupField";
-import { DateField } from "../DateField";
-import { Field } from "../Field";
-import { focusField } from "../FieldShell";
-import { FormErrors } from "../FormErrors";
-import { RadioGroupField } from "../RadioGroupField";
-import { SelectField } from "../SelectField";
-import { TextareaField } from "../TextareaField";
-import { ValidationSummary } from "./ValidationSummary";
+import { apiFetch, ApiError } from "@/lib/api";
+import type { FieldErrors, UapReport } from "@/lib/types";
+import { CheckboxField } from "@/components/CheckboxField";
+import { CheckboxGroupField } from "@/components/CheckboxGroupField";
+import { DateField } from "@/components/DateField";
+import { Field } from "@/components/Field";
+import { focusField } from "@/components/FieldShell";
+import { FormErrors } from "@/components/FormErrors";
+import { RadioGroupField } from "@/components/RadioGroupField";
+import { SelectField } from "@/components/SelectField";
+import { TextareaField } from "@/components/TextareaField";
+import { ValidationSummary } from "@/components/uap/ValidationSummary";
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (

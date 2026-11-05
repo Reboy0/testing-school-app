@@ -1,4 +1,4 @@
-import type { Cart, CartLine, CataloguePage, Product, UserProfile } from "../../lib/types";
+import type { Cart, CartLine, CataloguePage, Product, UserProfile } from "@/lib/types";
 
 /** Canned API payloads, each value chosen by the test that relies on it. */
 export const sam: UserProfile = {

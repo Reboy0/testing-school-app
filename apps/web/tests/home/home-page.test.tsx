@@ -1,16 +1,16 @@
 import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import HomePage from "../../app/page";
-import type { Product, UserProfile } from "../../lib/types";
-import { jsonResponse } from "../support/api-stub";
+import HomePage from "@/app/page";
+import type { Product, UserProfile } from "@/lib/types";
+import { jsonResponse } from "@/tests/support/api-stub";
 
 const useSessionMock = vi.fn();
 
-vi.mock("../../lib/session", () => ({
+vi.mock("@/lib/session", () => ({
   useSession: () => useSessionMock(),
 }));
 
-vi.mock("../../lib/cart", () => ({
+vi.mock("@/lib/cart", () => ({
   useCart: () => ({ cart: null, loading: false, addItem: vi.fn(), refresh: vi.fn() }),
 }));
 

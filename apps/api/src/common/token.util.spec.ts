@@ -1,15 +1,15 @@
-import { generateToken, hashToken, computeExpiry } from "./token.util";
+import { generateToken, hashToken, computeExpiry } from "@src/common/token.util";
 
 describe("token utilities", () => {
-  it("LOGIN-014 U-AUTH-11: generates a 64-character hex token", () => {
+  it("LOGIN-014 generates a 64-character hex token", () => {
     expect(generateToken()).toMatch(/^[0-9a-f]{64}$/);
   });
 
-  it("LOGIN-015 U-AUTH-11: generates a different token each call", () => {
+  it("LOGIN-015 generates a different token each call", () => {
     expect(generateToken()).not.toEqual(generateToken());
   });
 
-  it("LOGIN-016 U-AUTH-11: hashes deterministically", () => {
+  it("LOGIN-016 hashes deterministically", () => {
     expect(hashToken("abc")).toEqual(hashToken("abc"));
     expect(hashToken("abc")).not.toEqual(hashToken("abd"));
   });

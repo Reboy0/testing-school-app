@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { Category, Product, Role, User } from "@prisma/client";
-import { hashPassword } from "../../src/common/crypto.util";
-import { PrismaService } from "../../src/prisma/prisma.service";
+import { hashPassword } from "@src/common/crypto.util";
+import { PrismaService } from "@src/prisma/prisma.service";
 
 const DEFAULT_CREATED_AT = new Date("2026-01-01T00:00:00.000Z");
 
