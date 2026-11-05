@@ -1,6 +1,6 @@
 /**
  * Browsing the catalogue (suites SEARCH, SORT, CATL; plan rows E-CAT-01…06
- * and the legacy check CATL-046), against the seeded catalogue.
+ * and the check CATL-046), against the seeded catalogue.
  */
 import { listProducts } from "@school/common";
 import { expect, test } from "@fixture/test";

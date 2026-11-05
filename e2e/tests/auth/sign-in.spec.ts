@@ -1,6 +1,6 @@
 /**
  * Signing in, staying signed in and signing out (suite LOGIN, plan rows
- * E-AUTH-03…05, 09, 10, and the legacy checks LOGIN-071…073). These cases
+ * E-AUTH-03…05, 09, 10, and the checks LOGIN-071…073). These cases
  * are about the session itself, so they go through the sign-in form rather
  * than the fixture's API sign-in.
  */

@@ -1,6 +1,6 @@
 /**
  * Password reset by email link (suite PWD, plan rows E-AUTH-06…08, and the
- * legacy check PWD-034). The links come from Maildev; every account is new.
+ * check PWD-034). The links come from Maildev; every account is new.
  */
 import { ApiClient, forgotPassword, refreshSession, resetPassword } from "@school/common";
 import { Application } from "@app";

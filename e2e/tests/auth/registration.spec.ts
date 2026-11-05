@@ -1,5 +1,5 @@
 /**
- * Registration (OpenCards suite REG, plan rows E-AUTH-01…02) and the legacy
+ * Registration (OpenCards suite REG, plan rows E-AUTH-01…02) and the
  * sign-up check LOGIN-070. Every account is new and removed afterwards.
  */
 import { test } from "@fixture/test";
