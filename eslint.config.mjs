@@ -14,7 +14,7 @@ export default tseslint.config(
           patterns: [
             {
               regex: "^\\.{1,2}/",
-              message: "Use a path alias (@src/*, @test/*, @/*, @app/*, …), a #… subpath import, or a workspace package name.",
+              message: "Use a path alias (@src/*, @seed/*, @/*, …), a #… subpath import, or a workspace package name.",
             },
           ],
         },

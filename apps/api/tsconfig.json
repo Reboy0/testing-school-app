@@ -8,9 +8,6 @@
       "@src/*": [
         "src/*"
       ],
-      "@test/*": [
-        "test/*"
-      ],
       "@seed/*": [
         "prisma/*"
       ]
