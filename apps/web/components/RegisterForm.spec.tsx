@@ -20,14 +20,15 @@ describe("RegisterForm", () => {
     const user = userEvent.setup();
     renderWithProviders(<RegisterForm />);
 
-    await user.type(screen.getByLabelText("Email address"), "dana@example.com");
-    await user.type(screen.getByLabelText("Name"), "Dana");
+    await user.type(screen.getByRole("textbox", { name: "Email address" }), "dana@example.com");
+    await user.type(screen.getByRole("textbox", { name: "Name" }), "Dana");
+    // A password input has no ARIA role; its label is the accessible way in.
     await user.type(screen.getByLabelText("Password"), "Passwordless");
     await user.click(screen.getByRole("button", { name: "Create account" }));
 
     const password = screen.getByLabelText("Password");
     await expect.poll(() => password).toHaveAccessibleDescription("Password must contain a digit");
-    expect(screen.getByLabelText("Email address")).not.toHaveAttribute("aria-invalid");
+    expect(screen.getByRole("textbox", { name: "Email address" })).not.toHaveAttribute("aria-invalid");
     expect(register.requests).toEqual([
       expect.objectContaining({
         path: "auth/register",

@@ -5,6 +5,7 @@ import { SESSION_TIMEOUT } from "@app/declaration/timeouts";
 export class Profile extends AppPage {
   private readonly heading = this.page.getByRole("heading", { name: "Profile", level: 1 });
   private readonly addressesHeading = this.page.getByRole("heading", { name: "Addresses", level: 2 });
+  private readonly content = this.page.getByRole("main");
 
   async open(): Promise<void> {
     await this.page.goto("/profile");
@@ -17,6 +18,7 @@ export class Profile extends AppPage {
   }
 
   async expectEmailShown(email: string): Promise<void> {
-    await expect(this.page.getByRole("main").getByText(email)).toBeVisible();
+    // The email is a plain paragraph with no role or test id, so the page content is asserted rather than located.
+    await expect(this.content).toContainText(email);
   }
 }

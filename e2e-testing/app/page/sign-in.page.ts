@@ -3,7 +3,8 @@ import { AppPage } from "@app/abstract-classes";
 
 export class SignIn extends AppPage {
   private readonly heading = this.page.getByRole("heading", { name: "Sign in", level: 1 });
-  private readonly emailInput = this.page.getByLabel("Email address");
+  private readonly emailInput = this.page.getByRole("textbox", { name: "Email address" });
+  // A password input has no ARIA role, so getByRole cannot reach it; its label is the accessible way in.
   private readonly passwordInput = this.page.getByLabel("Password");
   private readonly submitButton = this.page.getByRole("button", { name: "Sign in" });
 
