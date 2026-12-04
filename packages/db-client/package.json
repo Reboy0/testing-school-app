@@ -1,0 +1,22 @@
+{
+  "name": "@school/db-client",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "exports": { ".": "./src/index.ts" },
+  "imports": {
+    "#client/*": "./src/client/*.ts",
+    "#queries/*": "./src/queries/*.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p ."
+  },
+  "dependencies": {
+    "pg": "8.23.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22",
+    "@types/pg": "8.23.1",
+    "typescript": "^5.9.3"
+  }
+}

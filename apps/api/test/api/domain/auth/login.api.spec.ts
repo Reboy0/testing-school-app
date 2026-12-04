@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { login } from "@school/api-client";
 import { createApi } from "@test/api/setup/app";
-import { createUser, uniqueEmail } from "@test/api/state/users.state";
+import { uniqueEmail } from "@school/test-data";
+import { createUser } from "@test/api/state/users.state";
 
 // HTTP sign-in is what these specs test, so they are the only ones that sign in over HTTP.
 describe("POST /auth/login", () => {

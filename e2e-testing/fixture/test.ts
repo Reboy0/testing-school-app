@@ -1,9 +1,9 @@
 import { expect, test as base } from "@playwright/test";
 import { Application } from "@app/index";
 import { ApiClient, register, type RegisterInput } from "@api/index";
-import { createDb, deleteUserById, type Db } from "@db/index";
-import { buildUserInput } from "@data/users";
-import { API_URL } from "@env";
+import { createDb, deleteUserById, type Db } from "@school/db-client";
+import { buildUserInput } from "@school/test-data";
+import { API_URL, DATABASE_URL } from "@env";
 
 export type CreatedUser = RegisterInput & { id: string };
 
@@ -14,7 +14,7 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
   // One pool per worker, closed after the worker's last test.
   db: [
     async ({}, use) => {
-      const db = createDb();
+      const db = createDb(DATABASE_URL);
       if (!(await db.ping())) throw new Error("Database ping failed: is `docker compose up -d` running?");
       await use(db);
       await db.close();

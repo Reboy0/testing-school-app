@@ -1,12 +1,13 @@
 import { screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { SiteHeader } from "@/components/SiteHeader";
-import { mockCart, mockSession, profile } from "#test/fixtures";
+import { profileDto } from "@school/test-data";
+import { mockCart, mockSession } from "#test/fixtures";
 import { renderWithProviders } from "#test/render";
 
 describe("SiteHeader", () => {
   it("LOGIN-07: a signed-in user sees their name linking to the profile and a sign-out button, not sign-in or register", async () => {
-    const session = mockSession(profile({ name: "Dana" }));
+    const session = mockSession(profileDto({ name: "Dana" }));
     mockCart();
     renderWithProviders(<SiteHeader />);
 

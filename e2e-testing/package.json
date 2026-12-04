@@ -9,14 +9,13 @@
     "typecheck": "tsc --noEmit -p ."
   },
   "devDependencies": {
-    "@faker-js/faker": "9.0.0",
     "@playwright/test": "1.65.2",
     "@school/api-client": "workspace:*",
+    "@school/db-client": "workspace:*",
+    "@school/test-data": "workspace:*",
     "@types/node": "^22",
-    "@types/pg": "8.23.1",
     "dotenv": "^16.6.1",
     "envalid": "9.0.0",
-    "pg": "8.23.1",
     "typescript": "^5.9.3"
   }
 }

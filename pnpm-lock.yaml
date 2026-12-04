@@ -72,6 +72,9 @@ importers:
       '@school/api-client':
         specifier: workspace:*
         version: link:../../packages/api-client
+      '@school/test-data':
+        specifier: workspace:*
+        version: link:../../packages/test-data
       '@testcontainers/postgresql':
         specifier: 12.2.2
         version: 12.2.2(bare-buffer@3.7.4)
@@ -127,6 +130,9 @@ importers:
         specifier: ^3.23.8
         version: 3.25.76
     devDependencies:
+      '@school/test-data':
+        specifier: workspace:*
+        version: link:../../packages/test-data
       '@testing-library/dom':
         specifier: 10.4.2
         version: 10.4.2
@@ -175,30 +181,27 @@ importers:
 
   e2e-testing:
     devDependencies:
-      '@faker-js/faker':
-        specifier: 9.0.0
-        version: 9.0.0
       '@playwright/test':
         specifier: 1.65.2
         version: 1.65.2
       '@school/api-client':
         specifier: workspace:*
         version: link:../packages/api-client
+      '@school/db-client':
+        specifier: workspace:*
+        version: link:../packages/db-client
+      '@school/test-data':
+        specifier: workspace:*
+        version: link:../packages/test-data
       '@types/node':
         specifier: ^22
         version: 22.20.1
-      '@types/pg':
-        specifier: 8.23.1
-        version: 8.23.1
       dotenv:
         specifier: ^16.6.1
         version: 16.6.1
       envalid:
         specifier: 9.0.0
         version: 9.0.0
-      pg:
-        specifier: 8.23.1
-        version: 8.23.1
       typescript:
         specifier: ^5.9.3
         version: 5.9.3
@@ -222,6 +225,22 @@ importers:
         specifier: ^5.9.3
         version: 5.9.3
 
+  packages/db-client:
+    dependencies:
+      pg:
+        specifier: 8.23.1
+        version: 8.23.1
+    devDependencies:
+      '@types/node':
+        specifier: ^22
+        version: 22.20.1
+      '@types/pg':
+        specifier: 8.23.1
+        version: 8.23.1
+      typescript:
+        specifier: ^5.9.3
+        version: 5.9.3
+
   packages/shared:
     dependencies:
       zod:
@@ -230,6 +249,25 @@ importers:
     devDependencies:
       typescript:
         specifier: ^5.4.5
+        version: 5.9.3
+
+  packages/test-data:
+    dependencies:
+      '@faker-js/faker':
+        specifier: 9.0.0
+        version: 9.0.0
+      '@school/api-client':
+        specifier: workspace:*
+        version: link:../api-client
+      '@school/shared':
+        specifier: workspace:*
+        version: link:../shared
+    devDependencies:
+      '@types/node':
+        specifier: ^22
+        version: 22.20.1
+      typescript:
+        specifier: ^5.9.3
         version: 5.9.3
 
 packages:

@@ -1,6 +1,7 @@
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
+import { errorDto } from "@school/test-data";
 import { RegisterForm } from "@/components/RegisterForm";
 import { mockApi } from "#test/api-mock";
 import { mockCart, mockSession } from "#test/fixtures";
@@ -12,11 +13,9 @@ describe("RegisterForm", () => {
     mockCart();
     const register = mockApi("POST", "auth/register", {
       status: 400,
-      body: {
-        code: "VALIDATION_FAILED",
-        message: "Check the highlighted fields",
-        fieldErrors: { password: ["Password must contain a digit"] },
-      },
+      body: errorDto("VALIDATION_FAILED", "Check the highlighted fields", {
+        password: ["Password must contain a digit"],
+      }),
     });
     const user = userEvent.setup();
     renderWithProviders(<RegisterForm />);
