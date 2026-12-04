@@ -10,7 +10,10 @@
     "db:seed:catalogue": "tsx prisma/seed-catalogue.ts",
     "db:seed:accounts": "tsx prisma/seed-accounts.ts",
     "build": "nest build",
-    "typecheck": "tsc --noEmit -p ."
+    "typecheck": "tsc --noEmit -p .",
+    "test:unit": "vitest run",
+    "test:api": "vitest run --config test/api/vitest.api.config.mts",
+    "typecheck:test": "tsc --noEmit -p test"
   },
   "dependencies": {
     "@nestjs/common": "^11.1.29",
@@ -31,12 +34,22 @@
   "devDependencies": {
     "@faker-js/faker": "9.0.0",
     "@nestjs/cli": "^11.0.10",
+    "@nestjs/testing": "^11.2.12",
+    "@school/api-client": "workspace:*",
+    "@testcontainers/postgresql": "12.2.2",
     "@types/cookie-parser": "^1.4.10",
     "@types/express": "^5.0.6",
     "@types/node": "^26.2.0",
     "@types/nodemailer": "^8.0.1",
+    "@types/pg": "8.23.1",
+    "envalid": "9.0.0",
+    "pg": "8.23.1",
     "prisma": "6.19.3",
     "tsx": "^4.23.12",
-    "typescript": "^5.9.3"
+    "typescript": "^5.9.3",
+    "vitest": "5.1.2"
+  },
+  "imports": {
+    "#test/*": "./test/*.ts"
   }
 }

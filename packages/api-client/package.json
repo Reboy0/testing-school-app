@@ -1,0 +1,23 @@
+{
+  "name": "@school/api-client",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "exports": { ".": "./src/index.ts" },
+  "imports": {
+    "#client/*": "./src/client/*.ts",
+    "#requests/*": "./src/requests/*.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p ."
+  },
+  "dependencies": {
+    "@school/shared": "workspace:*",
+    "supertest": "7.3.2"
+  },
+  "devDependencies": {
+    "@types/node": "^22",
+    "@types/supertest": "7.2.1",
+    "typescript": "^5.9.3"
+  }
+}

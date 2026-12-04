@@ -1,0 +1,55 @@
+# School App
+
+`docs/spec.md` is the oracle: anything the app does against a clause is a defect. The application code (`apps/api/src`, `apps/web/app|components|lib`, `packages/shared`) is the system under test — tests never change it to make themselves pass.
+
+## Testing
+
+### Where tests live
+
+| Suite | Location | File name | Plan levels | Run from the repo root |
+|---|---|---|---|---|
+| Backend unit | next to the file under test in `apps/api/src/` | `<name>.unit.spec.ts` | Unit, Integration | `pnpm t:be` |
+| Backend API | `apps/api/test/api/domain/<domain>/` | `<feature>.api.spec.ts` | API, Integration | `pnpm t:api` (needs Docker) |
+| Frontend | next to the file under test in `apps/web/app/`, `components/`, `lib/` | `<name>.spec.ts`, `<Component>.spec.tsx` | Unit (logic), Integration (rendered component) | `pnpm t:fe` |
+| E2E | `e2e-testing/tests/<feature>/` | `<journey>.spec.ts` | E2E | `pnpm t:e2e`, `pnpm t:e2e:smoke` (`@smoke` tag) |
+
+A file with any other name or in any other folder never runs, and `pnpm t:plan` fails on it.
+
+- **API suite** (`building-api-test-framework`): the Nest app runs in-process, Postgres comes from testcontainers with one database per worker, cloned from a template migrated with the real Prisma migrations. No seeds. State comes from the app's own services through `getService()` (`test/api/state/*.state.ts`), tokens from `issueToken()`, and every builder registers its own cleanup. SQL/Prisma writes outside a service live only in `test/api/state/sql/`, one named function with a `// native:` comment each. Only `domain/auth` specs sign in over HTTP.
+- **One API client**: `@school/api-client` (`packages/api-client`, supertest). The API suite targets the in-process server, E2E targets `API_URL`. A missing endpoint gets a request function there, never a local copy.
+- **E2E** (`building-playwright-test-framework`): page objects in `e2e-testing/app/page/` behind the `Application` facade, fixtures in `fixture/test.ts` (`db`, `api` per worker; `createdUser`, `app`, `unauthorizedApp` per test), DB queries in `db/queries/`, data builders in `data/`. The app has no `data-testid`s and is not changed for tests, so locators use roles and labels. Signed-in tests start through the `app` fixture (sign-in via `page.request`); only `tests/auth` walks the login form.
+- **Frontend** (`testing-frontend-components`): the real components and providers (`#test/render`), only the network faked with MSW (`#test/api-mock`, `mockApi()`); every request a test triggers is declared and asserted.
+
+Tests, fixtures, helpers and runner configs import through aliases (`@test/*`, `@src/*`, `@/*`, `@app/*`, `@fixture/*`, `#test/*`, `@env`), never `./` or `../`. `pnpm lint` enforces it.
+
+They import environment variables by name (`import { CI } from '#test/env'`, `import { API_URL } from '@env'`) from `apps/api/test/env.ts`, `apps/web/test/env.ts` or `e2e-testing/env.ts` (envalid), and use them under that name. Never read `process.env` in them. Before using a new variable, declare it there with its validator and export it. Credentials and URLs get no default.
+
+### Known defects
+
+A test for a clause the app violates today is written against the spec and marked `it.fails` (Vitest) or `test.fail` (Playwright), with a comment naming the defect and the scenario's **Known defect** row in the plan. The suite stays green; when the fix lands the test turns red, and the fix removes the marker.
+
+### Test plans and scenario IDs
+
+Every feature has a test plan at `docs/<feature>/testing.md` with its own scenario ID prefix — the prefix of its OpenCards suite (`LOGIN`, `REG`, `PWD`, `PROF`, `CATL`, `SEARCH`, `SORT`, `CRT`, `HP`, `TH`, `XC`; `RPT` for UAP reports). The plan is the single source of truth for what is covered. The same ID appears in three places: the plan's scenario block, the start of the test title (`it('CRT-06: …')`, `it('PROF-02: N. …')`), and therefore the CLI output and the JUnit reports that CI uploads and reports to OpenCards. A test whose title doesn't start with its ID has no result in OpenCards. One test, one ID, one OpenCards case.
+
+Every time you add or change a test:
+
+1. Find its scenario in the feature's plan. If none fits, add a scenario block with the next free ID; never reuse or renumber an ID. If the feature has no plan yet, create `docs/<feature>/testing.md` first.
+2. Start the test title with `<ID>: `, followed by `N. ` for a negative scenario. In `it.each` / `test.each`, the ID goes in the title template.
+3. List the test file under its level in the scenario's **Implementation** row (`Unit: [file](path) · API: _planned_`).
+4. Map the ID in **Requirement coverage**, add it to the **Test case tree**, and update the **Test summary**. `pnpm t:plan --summary` prints the correct numbers and tree.
+5. Run `pnpm t:plan` and the suite you touched, and report both results.
+
+### Running locally
+
+```bash
+docker compose up -d          # Postgres + Maildev (the API suite starts its own Postgres)
+pnpm install
+cp e2e-testing/.env.example e2e-testing/.env
+pnpm t:be && pnpm t:api && pnpm t:fe
+pnpm t:e2e                    # starts the API and the web app unless they already run; needs a migrated, seeded DB
+```
+
+### CI
+
+`.github/workflows/tests.yml`: `plan` and `static` (lint, typecheck) first, then `backend-unit`, `frontend`, `api`, then `e2e` (smoke on pull requests, everything on main). Each test job runs one root `pnpm t:*` command, uploads its JUnit file and reports it to OpenCards with `./.github/actions/report-to-opencards` under `if: ${{ !cancelled() }}`. A new suite gets a job that does all three. A job log ending in `opencards: not sent — missing OPENCARDS_TOKEN` means results don't reach OpenCards until that repository secret is set. The pipeline stays green either way.

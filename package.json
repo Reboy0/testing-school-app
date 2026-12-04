@@ -8,7 +8,14 @@
   "scripts": {
     "dev": "pnpm --filter @school/api start:dev",
     "db:reset": "pnpm --filter @school/api db:reset",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "test": "pnpm t:be && pnpm t:api && pnpm t:fe && pnpm t:e2e",
+    "t:be": "pnpm --filter @school/api test:unit",
+    "t:api": "pnpm --filter @school/api test:api",
+    "t:fe": "pnpm --filter @school/web test",
+    "t:e2e": "pnpm --filter e2e-testing test",
+    "t:e2e:smoke": "pnpm --filter e2e-testing test:smoke",
+    "t:plan": "node scripts/check-test-plan.mjs"
   },
   "pnpm": {
     "onlyBuiltDependencies": [

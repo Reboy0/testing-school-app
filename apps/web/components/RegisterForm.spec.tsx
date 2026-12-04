@@ -1,0 +1,39 @@
+import { screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it } from "vitest";
+import { RegisterForm } from "@/components/RegisterForm";
+import { mockApi } from "#test/api-mock";
+import { mockCart, mockSession } from "#test/fixtures";
+import { renderWithProviders } from "#test/render";
+
+describe("RegisterForm", () => {
+  it("XC-01: N. a password the API rejects shows the API's message beside the password field", async () => {
+    mockSession();
+    mockCart();
+    const register = mockApi("POST", "auth/register", {
+      status: 400,
+      body: {
+        code: "VALIDATION_FAILED",
+        message: "Check the highlighted fields",
+        fieldErrors: { password: ["Password must contain a digit"] },
+      },
+    });
+    const user = userEvent.setup();
+    renderWithProviders(<RegisterForm />);
+
+    await user.type(screen.getByLabelText("Email address"), "dana@example.com");
+    await user.type(screen.getByLabelText("Name"), "Dana");
+    await user.type(screen.getByLabelText("Password"), "Passwordless");
+    await user.click(screen.getByRole("button", { name: "Create account" }));
+
+    const password = screen.getByLabelText("Password");
+    await expect.poll(() => password).toHaveAccessibleDescription("Password must contain a digit");
+    expect(screen.getByLabelText("Email address")).not.toHaveAttribute("aria-invalid");
+    expect(register.requests).toEqual([
+      expect.objectContaining({
+        path: "auth/register",
+        body: { email: "dana@example.com", name: "Dana", password: "Passwordless" },
+      }),
+    ]);
+  });
+});
