@@ -14,6 +14,18 @@ export abstract class AppPage extends PageHolder {
   private readonly header = this.page.getByRole("banner");
   private readonly signOutButton = this.header.getByRole("button", { name: "Sign out" });
   private readonly headerLink = (name: string): Locator => this.header.getByRole("link", { name, exact: true });
+  // "Cart" while the cart loads, then "Cart (N)" (components/CartBadge.tsx).
+  private readonly cartLink = this.header.getByRole("link", { name: /^Cart\b/ });
+
+  /** CART-08: the count beside the cart in the header. */
+  async expectCartCount(count: number): Promise<void> {
+    await expect(this.cartLink).toHaveText(`Cart (${count})`, { timeout: SESSION_TIMEOUT });
+  }
+
+  async openCartFromHeader(): Promise<void> {
+    await this.cartLink.click();
+    await expect(this.page).toHaveURL(/\/cart$/);
+  }
 
   async signOutFromHeader(): Promise<void> {
     await this.signOutButton.click();

@@ -11,8 +11,8 @@
 | Unit | 2 | 2 (100%) |
 | Integration | 2 | 0 (0%) |
 | API | 8 | 0 (0%) |
-| E2E | 1 | 0 (0%) |
-| **Total** | **10** | **0 (0%)** |
+| E2E | 5 | 5 (100%) |
+| **Total** | **15** | **5 (33%)** |
 
 A scenario verified at several levels is counted under each level, so the level rows add up to more than the total. The total counts a scenario as implemented when every level it lists has a test.
 
@@ -29,16 +29,16 @@ A scenario verified at several levels is counted under each level, so the level 
 
 | Requirement (docs/spec.md) | Scenarios |
 |---|---|
-| CART-01 | CRT-01 |
+| CART-01 | CRT-01, CRT-14 |
 | CART-02 | CRT-02 |
 | CART-03 | CRT-03 |
 | CART-04 | CRT-04 |
-| CART-05 | CRT-05 |
-| CART-06 | CRT-06 |
-| CART-07 | CRT-07 |
-| CART-08 | CRT-08 |
+| CART-05 | CRT-05, CRT-15 |
+| CART-06 | CRT-06, CRT-13 |
+| CART-07 | CRT-07, CRT-12 |
+| CART-08 | CRT-08, CRT-11 |
 | CART-09 | CRT-09 |
-| CART-10 | CRT-10 |
+| CART-10 | CRT-10, CRT-11 |
 
 ## 3. Scenario catalog
 
@@ -81,6 +81,7 @@ A scenario verified at several levels is counted under each level, so the level 
 | **Type** | Positive |
 | **Test Data** | Add product A ×2, then ×3 → one line, quantity 5 |
 | **Implementation** | API: _planned_ |
+| **Known defect** | addItem always creates a new line (apps/api/src/cart/cart.service.ts). |
 
 **CRT-04: Setting a quantity to 0 or deleting the line removes it**
 
@@ -152,12 +153,13 @@ A scenario verified at several levels is counted under each level, so the level 
 | | |
 |---|---|
 | **Technique** | STATE |
-| **Level(s)** | Integration, E2E |
+| **Level(s)** | Integration |
 | **Side** | FE |
 | **Priority** | P1 |
 | **Type** | Positive |
 | **Test Data** | Add ×2 → 2; add another product → 3; remove the first line → 1 |
-| **Implementation** | Integration: _planned_ · E2E: _planned_ |
+| **Implementation** | Integration: _planned_ |
+| **Known defect** | removeLine drops the line but not `itemCount` (apps/web/lib/cart.tsx). See CRT-11. |
 
 **CRT-10: Adding shows that it is under way, cannot send twice, and then shows how many the cart holds**
 
@@ -170,6 +172,70 @@ A scenario verified at several levels is counted under each level, so the level 
 | **Type** | Positive |
 | **Test Data** | POST /cart/items held in flight → button disabled, one request; resolved → "In cart: 1" |
 | **Implementation** | Integration: _planned_ |
+
+### Shopping in the browser
+
+**CRT-11: The cart count follows every change: two products added in the catalogue, one removed in the cart**
+
+| | |
+|---|---|
+| **Technique** | STATE |
+| **Level(s)** | E2E |
+| **Side** | FE |
+| **Priority** | P1 |
+| **Type** | Positive |
+| **Test Data** | Signed in: search and add the jigsaw puzzle → Cart (1), card "In your cart: 1"; add the webcam → Cart (2); header → /cart, two lines; remove the puzzle → one line, Cart (1) |
+| **Implementation** | E2E: [shopping.spec.ts](../../e2e-testing/tests/cart/shopping.spec.ts) |
+| **Known defect** | removeLine drops the line but not `itemCount` (apps/web/lib/cart.tsx), so the header keeps "Cart (2)". The test is `test.fail` until it is fixed. |
+
+**CRT-12: The cart page shows each line and the subtotal, discount and total for a sale product and a full-price one**
+
+| | |
+|---|---|
+| **Technique** | CONTRACT |
+| **Level(s)** | E2E |
+| **Side** | FE |
+| **Priority** | P1 |
+| **Type** | Positive |
+| **Test Data** | Wooden train set (4599, 20% off) ×2 via "+" and the webcam (4200): train line $45.99 each, struck $91.98, $73.58; subtotal $133.98, discount −$18.40, total $115.58; Cart (3) |
+| **Implementation** | E2E: [cart-amounts.spec.ts](../../e2e-testing/tests/cart/cart-amounts.spec.ts) |
+
+**CRT-13: Three products at 25% off get one discount from the line total, rounded to the cent**
+
+| | |
+|---|---|
+| **Technique** | BVA |
+| **Level(s)** | E2E |
+| **Side** | FE |
+| **Priority** | P0 |
+| **Type** | Positive |
+| **Test Data** | iPhone dock (1999, 25% off) ×3: subtotal $59.97, discount −$14.99, total $44.98 |
+| **Implementation** | E2E: [cart-amounts.spec.ts](../../e2e-testing/tests/cart/cart-amounts.spec.ts) |
+| **Known defect** | The discount is rounded per unit and multiplied: −$15.00 (apps/api/src/common/money.ts). The test is `test.fail` until it is fixed. |
+
+**CRT-14: A visitor's cart is still there after a reload and on a later visit in a new tab**
+
+| | |
+|---|---|
+| **Technique** | STATE |
+| **Level(s)** | E2E |
+| **Side** | FE |
+| **Priority** | P0 |
+| **Type** | Positive |
+| **Test Data** | Signed out: add the webcam → Cart (1); reload → Cart (1); new tab → /cart lists the webcam |
+| **Implementation** | E2E: [guest-cart.spec.ts](../../e2e-testing/tests/cart/guest-cart.spec.ts) |
+
+**CRT-15: Signing in adds the guest cart to the account's cart: same products sum, nothing is lost**
+
+| | |
+|---|---|
+| **Technique** | STATE |
+| **Level(s)** | E2E |
+| **Side** | FE |
+| **Priority** | P0 |
+| **Type** | Positive |
+| **Test Data** | Account cart: puzzle ×1 (via API). Guest: puzzle ×1 + webcam ×1. Sign in → puzzle $37.98 (×2), webcam $42.00, Cart (3) |
+| **Implementation** | E2E: [guest-cart.spec.ts](../../e2e-testing/tests/cart/guest-cart.spec.ts) |
 
 ## 4. Test case tree
 
@@ -186,9 +252,15 @@ Cart
 ├── Amounts
 │   ├── CRT-06: A percentage discount is taken from the line total and rounded to the nearest cent [Unit, API]
 │   └── CRT-07: The cart reports each line and the subtotal, the total discount and the amount payable in whole cents [Unit, API]
-└── Cart in the page
-    ├── CRT-08: The item count beside the cart matches the cart after every change, a removal included [Integration, E2E]
-    └── CRT-10: Adding shows that it is under way, cannot send twice, and then shows how many the cart holds [Integration]
+├── Cart in the page
+│   ├── CRT-08: The item count beside the cart matches the cart after every change, a removal included [Integration]
+│   └── CRT-10: Adding shows that it is under way, cannot send twice, and then shows how many the cart holds [Integration]
+└── Shopping in the browser
+    ├── CRT-11: The cart count follows every change: two products added in the catalogue, one removed in the cart [E2E]
+    ├── CRT-12: The cart page shows each line and the subtotal, discount and total for a sale product and a full-price one [E2E]
+    ├── CRT-13: Three products at 25% off get one discount from the line total, rounded to the cent [E2E]
+    ├── CRT-14: A visitor's cart is still there after a reload and on a later visit in a new tab [E2E]
+    └── CRT-15: Signing in adds the guest cart to the account's cart: same products sum, nothing is lost [E2E]
 ```
 
 ## 5. Exit criteria

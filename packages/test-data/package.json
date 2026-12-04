@@ -3,11 +3,14 @@
   "private": true,
   "version": "0.0.0",
   "type": "module",
-  "exports": { ".": "./src/index.ts" },
+  "exports": {
+    ".": "./src/index.ts"
+  },
   "imports": {
     "#builders/*": "./src/builders/*.ts",
     "#factories/*": "./src/factories/*.ts",
-    "#constants": "./src/constants.ts"
+    "#constants": "./src/constants.ts",
+    "#seed": "./src/seed.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p ."

@@ -1,9 +1,10 @@
 import { expect, test as base } from "@playwright/test";
 import { Application } from "@app/index";
 import { ApiClient, register, type RegisterInput } from "@api/index";
-import { createDb, deleteUserById, type Db } from "@school/db-client";
+import { createDb, deleteGuestCartByToken, deleteUserById, type Db } from "@school/db-client";
 import { buildUserInput } from "@school/test-data";
 import { API_URL, DATABASE_URL } from "@env";
+import { signInBrowser } from "@utils/session";
 
 export type CreatedUser = RegisterInput & { id: string };
 
@@ -33,18 +34,20 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
     await deleteUserById(db, id);
   },
 
-  // Signed in without the login UI. The API sets the session as HttpOnly cookies, so the sign-in goes through
+  // Signed in without the login UI (signInBrowser in @utils/session). The API sets the session as HttpOnly cookies, so the sign-in goes through
   // page.request: its cookies land in this browser context, and the web app's requests to the API carry them.
   app: async ({ page, createdUser }, use) => {
-    const res = await page.request.post(`${API_URL}/auth/login`, {
-      data: { email: createdUser.email, password: createdUser.password },
-    });
-    await expect(res).toBeOK();
+    await signInBrowser(page, createdUser);
     await use(new Application(page));
   },
 
-  // A browser with no session: sign-in pages, redirects, the visitor's view.
-  unauthorizedApp: async ({ page }, use) => use(new Application(page)),
+  // A browser with no session: sign-in pages, redirects, the visitor's view. A guest cart the browser started belongs
+  // to no user, so the teardown deletes it by the browser's `cart_token` cookie.
+  unauthorizedApp: async ({ page, db }, use) => {
+    await use(new Application(page));
+    const cartToken = (await page.context().cookies(API_URL)).find((c) => c.name === "cart_token")?.value;
+    if (cartToken) await deleteGuestCartByToken(db, cartToken);
+  },
 });
 
 export { expect };
