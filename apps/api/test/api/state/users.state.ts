@@ -24,3 +24,11 @@ export const findUser = (id: string): Promise<UserProfile> => getService(UsersSe
 /** An access token signed the way AuthService signs one at sign-in ({ sub, role }), without an HTTP sign-in. */
 export const issueToken = (user: Pick<UserProfile, "id" | "role">): Promise<string> =>
   getService(JwtService).signAsync({ sub: user.id, role: user.role });
+
+/** A token for `user` that expired a minute ago, signed with the app's own key. */
+export const issueExpiredToken = (user: Pick<UserProfile, "id" | "role">): Promise<string> =>
+  getService(JwtService).signAsync({ sub: user.id, role: user.role }, { expiresIn: -60 });
+
+/** A well-formed token for `user` signed with a key the app does not hold. */
+export const issueForeignToken = (user: Pick<UserProfile, "id" | "role">): Promise<string> =>
+  new JwtService({ secret: "not-the-app-secret" }).signAsync({ sub: user.id, role: user.role });

@@ -27,6 +27,21 @@ Tests, fixtures, helpers and runner configs import through aliases (`@test/*`, `
 
 They import environment variables by name (`import { CI } from '#test/env'`, `import { API_URL } from '@env'`) from `apps/api/test/env.ts`, `apps/web/test/env.ts` or `e2e-testing/env.ts` (envalid), and use them under that name. Never read `process.env` in them. Before using a new variable, declare it there with its validator and export it. Credentials and URLs get no default.
 
+### Parametrized tests
+
+One scenario checked with several rows of data is one parametrized test, and the scenario ID goes in the title template, never a `describe`:
+
+- API / Vitest: `test.for(rows)('REG-02: N. a password $label is refused: $message', async (row, { api }) => …)`. Use `test.for`, not `test.each`: only `test.for` hands the test context (the `api` fixture) to the test.
+- E2E / Playwright: a loop that declares one test per row, `for (const { width } of WIDTHS) test(\`XC-07: at ${width} px …\`, …)`.
+
+Every row reports under the scenario's ID, with its data in the title. The plan's **Test Data** names the rows.
+
+### Parallel runs
+
+- Vitest runs test files in parallel workers. The API suite runs `API_TEST_WORKERS` (default 4) workers, each on its own Postgres database, so specs need no ordering and no shared state. Tests inside a file run in order; never `describe.concurrent` (per-test cleanup is sequential).
+- Playwright runs every test in parallel (`fullyParallel`), `CPUs − 1` workers locally (max 6) and 3 in CI. Each test brings its own user and data through fixtures.
+- CI runs `backend-unit`, `frontend` and `api` side by side, then E2E as one job per browser (`matrix.browser`), each reported to OpenCards as `e2e-<browser>`. Every test job writes its results as a table to the job summary (`scripts/junit-summary.mjs`).
+
 ### Known defects
 
 A test for a clause the app violates today is written against the spec and marked `it.fails` (Vitest) or `test.fail` (Playwright), with a comment naming the defect and the scenario's **Known defect** row in the plan. The suite stays green; when the fix lands the test turns red, and the fix removes the marker.

@@ -17,6 +17,13 @@ export abstract class AppPage extends PageHolder {
   // "Cart" while the cart loads, then "Cart (N)" (components/CartBadge.tsx).
   private readonly cartLink = this.header.getByRole("link", { name: /^Cart\b/ });
 
+  /** NFR-RESP-01: nothing on the page is wider than the viewport, so there is no horizontal scroll. */
+  async expectNoHorizontalScroll(): Promise<void> {
+    await expect
+      .poll(() => this.page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth))
+      .toBeLessThanOrEqual(0);
+  }
+
   /** CART-08: the count beside the cart in the header. */
   async expectCartCount(count: number): Promise<void> {
     await expect(this.cartLink).toHaveText(`Cart (${count})`, { timeout: SESSION_TIMEOUT });

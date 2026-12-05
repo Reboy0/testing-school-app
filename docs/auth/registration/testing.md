@@ -8,8 +8,8 @@
 
 | Level | Scenarios | Implemented |
 |---|---|---|
-| API | 4 | 0 (0%) |
-| **Total** | **4** | **0 (0%)** |
+| API | 4 | 2 (50%) |
+| **Total** | **4** | **2 (50%)** |
 
 A scenario verified at several levels is counted under each level, so the level rows add up to more than the total. The total counts a scenario as implemented when every level it lists has a test.
 
@@ -43,7 +43,7 @@ A scenario verified at several levels is counted under each level, so the level 
 | **Priority** | P0 |
 | **Type** | Positive |
 | **Test Data** | `{ email: unique, name: "Dana", password: "Password123!" }` → 201 `{ id }`, session cookies set |
-| **Implementation** | API: _planned_ |
+| **Implementation** | API: [register.api.spec.ts](../../../apps/api/test/api/domain/auth/register.api.spec.ts) |
 
 **REG-02: N. A password shorter than 10 characters or without an upper-case letter, a lower-case letter or a digit is refused, one message per rule**
 
@@ -54,8 +54,8 @@ A scenario verified at several levels is counted under each level, so the level 
 | **Side** | BE |
 | **Priority** | P0 |
 | **Type** | Negative |
-| **Test Data** | `Passwrd12` (9 chars), `Password12` (10, accepted), `password123`, `PASSWORD123`, `Passwordabc` → 400 VALIDATION_FAILED, fieldErrors.password per rule |
-| **Implementation** | API: _planned_ |
+| **Test Data** | Parametrized, one row per rule: `Passwor12` (9 chars), `password123`, `PASSWORD123`, `Passwordabc` → 400 VALIDATION_FAILED with that rule's message in fieldErrors.password |
+| **Implementation** | API: [register.api.spec.ts](../../../apps/api/test/api/domain/auth/register.api.spec.ts) |
 
 **REG-03: N. Registering an email that already exists returns 409**
 

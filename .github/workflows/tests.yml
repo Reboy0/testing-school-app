@@ -49,6 +49,9 @@ jobs:
         with: { node-version: 24, cache: pnpm }
       - run: pnpm install --frozen-lockfile
       - run: pnpm t:be
+      - name: Test results
+        if: ${{ !cancelled() }}
+        run: node scripts/junit-summary.mjs apps/api/reports/junit.xml "Backend unit tests"
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with: { name: junit-backend-unit, path: apps/api/reports/junit.xml, if-no-files-found: ignore }
@@ -67,6 +70,9 @@ jobs:
         with: { node-version: 24, cache: pnpm }
       - run: pnpm install --frozen-lockfile
       - run: pnpm t:fe
+      - name: Test results
+        if: ${{ !cancelled() }}
+        run: node scripts/junit-summary.mjs apps/web/reports/junit.xml "Frontend component tests"
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with: { name: junit-frontend, path: apps/web/reports/junit.xml, if-no-files-found: ignore }
@@ -86,6 +92,9 @@ jobs:
         with: { node-version: 24, cache: pnpm }
       - run: pnpm install --frozen-lockfile
       - run: pnpm t:api
+      - name: Test results
+        if: ${{ !cancelled() }}
+        run: node scripts/junit-summary.mjs apps/api/reports/junit.xml "API tests"
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with: { name: junit-api, path: apps/api/reports/junit.xml, if-no-files-found: ignore }
@@ -93,11 +102,17 @@ jobs:
         if: ${{ !cancelled() }}
         with: { junit: apps/api/reports/junit.xml, suite: api, token: "${{ secrets.OPENCARDS_TOKEN }}" }
 
-  # The whole stack: Postgres as a service, the API and the web app started by Playwright's webServer.
+  # The whole stack: Postgres as a service, the API and the web app started by Playwright's webServer. One job per
+  # browser, running in parallel; inside each, Playwright runs the tests in parallel workers (playwright.config.ts).
   e2e:
     needs: [backend-unit, frontend, api]
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
+    name: e2e (${{ matrix.browser }})
     services:
       postgres:
         image: postgres:16-alpine
@@ -124,17 +139,21 @@ jobs:
         run: |
           pnpm --filter @school/api exec prisma migrate deploy
           pnpm --filter @school/api exec tsx prisma/seed.ts
-      - run: pnpm --filter e2e-testing exec playwright install --with-deps
+      - run: pnpm --filter e2e-testing exec playwright install --with-deps ${{ matrix.browser }}
       # Pull requests run the @smoke subset; main runs everything.
-      - run: pnpm ${{ github.event_name == 'pull_request' && 't:e2e:smoke' || 't:e2e' }}
+      - run: pnpm ${{ github.event_name == 'pull_request' && 't:e2e:smoke' || 't:e2e' }} --project=${{ matrix.browser }}
+      - name: Test results
+        if: ${{ !cancelled() }}
+        run: node scripts/junit-summary.mjs e2e-testing/test-results/junit.xml "E2E tests (${{ matrix.browser }})"
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:
-          name: e2e-report
+          name: e2e-report-${{ matrix.browser }}
           path: |
             e2e-testing/playwright-report
             e2e-testing/test-results
           if-no-files-found: ignore
+      # A matrix leg is a suite of its own in OpenCards, so the three browsers do not replace each other's report.
       - uses: ./.github/actions/report-to-opencards
         if: ${{ !cancelled() }}
-        with: { junit: e2e-testing/test-results/junit.xml, suite: e2e, token: "${{ secrets.OPENCARDS_TOKEN }}" }
+        with: { junit: e2e-testing/test-results/junit.xml, suite: "e2e-${{ matrix.browser }}", token: "${{ secrets.OPENCARDS_TOKEN }}" }

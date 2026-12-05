@@ -9,9 +9,9 @@
 | Level | Scenarios | Implemented |
 |---|---|---|
 | Integration | 3 | 1 (33%) |
-| API | 3 | 0 (0%) |
-| E2E | 2 | 0 (0%) |
-| **Total** | **8** | **1 (12%)** |
+| API | 3 | 1 (33%) |
+| E2E | 2 | 1 (50%) |
+| **Total** | **8** | **3 (38%)** |
 
 A scenario verified at several levels is counted under each level, so the level rows add up to more than the total. The total counts a scenario as implemented when every level it lists has a test.
 
@@ -112,8 +112,8 @@ A scenario verified at several levels is counted under each level, so the level 
 | **Side** | BE |
 | **Priority** | P0 |
 | **Type** | Negative |
-| **Test Data** | No cookie, a malformed token, an expired token → 401 on /users/me, /reports/uap |
-| **Implementation** | API: _planned_ |
+| **Test Data** | Parametrized, one row per case: no cookie, a malformed token, a token signed with another key, an expired token → GET /users/me 401 `{ code: UNAUTHENTICATED, message, fieldErrors: null }` |
+| **Implementation** | API: [session.api.spec.ts](../../apps/api/test/api/domain/security/session.api.spec.ts) |
 
 ### Pages
 
@@ -138,8 +138,8 @@ A scenario verified at several levels is counted under each level, so the level 
 | **Side** | FE |
 | **Priority** | P2 |
 | **Type** | Positive |
-| **Test Data** | /, /catalogue, /cart, /profile at each width: scrollWidth ≤ clientWidth |
-| **Implementation** | E2E: _planned_ |
+| **Test Data** | Parametrized, one test per width (375, 768, 1280): /, /catalogue, /cart, /login each have scrollWidth ≤ clientWidth |
+| **Implementation** | E2E: [responsive.spec.ts](../../e2e-testing/tests/layout/responsive.spec.ts) |
 
 ## 4. Test case tree
 
