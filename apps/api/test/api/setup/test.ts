@@ -1,4 +1,4 @@
-import { test as base } from "vitest";
+import { test as base, beforeEach } from "vitest";
 import type { ApiClient } from "@school/api-client";
 import { createApi } from "@test/api/setup/app";
 
@@ -12,4 +12,4 @@ export const test = base.extend<{ api: ApiClient }>({
   },
 });
 
-export { describe, expect } from "vitest";
+export { describe, expect, beforeEach } from "vitest";

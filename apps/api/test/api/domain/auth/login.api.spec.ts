@@ -1,12 +1,17 @@
 import { login } from "@school/api-client";
 import { uniqueEmail } from "@school/test-data";
-import { describe, expect, test } from "@test/api/setup/test";
+import { describe, expect, test, beforeEach } from "@test/api/setup/test";
 import { createUser } from "@test/api/state/users.state";
 
 // HTTP sign-in is what these specs test, so they are the only ones that sign in over HTTP.
 describe("POST /auth/login", () => {
+  let user: Awaited<ReturnType<typeof createUser>>;
+  beforeEach(async () => {
+    user = await createUser();
+  });
   test("LOGIN-01: a successful sign-in sets HttpOnly session cookies for 15 minutes and 30 days", async ({ api }) => {
-    const user = await createUser();
+    
+
 
     const res = await login(api, { email: user.email, password: user.password });
 
@@ -22,7 +27,6 @@ describe("POST /auth/login", () => {
 
   // Known defect: an unknown email answers 404 NO_SUCH_USER, a wrong password 401 (auth.service.ts, login).
   test.fails("LOGIN-02: N. a wrong password and an unknown email get the same 401 and body", async ({ api }) => {
-    const user = await createUser();
 
     const wrongPassword = await login(api, { email: user.email, password: "Wrong-password-1" });
     const unknownEmail = await login(api, { email: uniqueEmail("nobody"), password: "Wrong-password-1" });
