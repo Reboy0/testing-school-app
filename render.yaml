@@ -14,6 +14,9 @@ services:
     plan: free
     region: frankfurt
     branch: main
+    # Deploy a commit of main only once its GitHub checks pass: the Tests workflow runs on every push and, through its
+    # gate, either tests the commit or confirms the same code already passed. A failing check stops the deploy.
+    autoDeployTrigger: checksPass
     # --prod=false is explicit rather than load-bearing: pnpm 10.33.3 installs
     # devDependencies even under NODE_ENV=production (verified), but npm and
     # older pnpm prune them, and this build needs @nestjs/cli, next, prisma
@@ -91,6 +94,9 @@ services:
     plan: free
     region: frankfurt
     branch: main
+    # Deploy a commit of main only once its GitHub checks pass: the Tests workflow runs on every push and, through its
+    # gate, either tests the commit or confirms the same code already passed. A failing check stops the deploy.
+    autoDeployTrigger: checksPass
     buildCommand: npm install -g pnpm@10.33.3 && pnpm install --frozen-lockfile --prod=false && pnpm --filter @school/web build
     startCommand: pnpm --filter @school/web exec next start
     envVars:

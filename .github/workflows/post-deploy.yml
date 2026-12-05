@@ -1,0 +1,20 @@
+name: Post-deploy tests
+
+# Tests the commit that was just deployed, unless that code already passed the whole suite (the gate in tests.yml).
+# Automatic deploys never need it: Render deploys main only after its checks pass (render.yaml, autoDeployTrigger).
+# It is for deploys that skipped the checks, such as "Manual Deploy" in the Render dashboard:
+#   - a successful GitHub deployment of the repository (deployment_status), if the host reports one;
+#   - by hand: Actions → Post-deploy tests → "Run workflow" on the branch that was deployed.
+on:
+  deployment_status:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  tests:
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.deployment_status.state == 'success' }}
+    uses: ./.github/workflows/tests.yml
+    secrets: inherit
