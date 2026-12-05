@@ -1,8 +1,8 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
-import { apiFetch } from "./api";
-import type { Cart } from "./types";
+import { apiFetch } from "@/lib/api";
+import type { Cart } from "@/lib/types";
 
 export interface CartState {
   cart: Cart | null;

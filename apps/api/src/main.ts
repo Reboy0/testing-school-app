@@ -1,13 +1,13 @@
 // Must come first: modules imported below read process.env while they are
 // being evaluated (AuthModule reads JWT_SECRET, PrismaService reads
 // DATABASE_URL), so the .env file has to be in place before any of them load.
-import "./common/load-env";
+import "@src/common/load-env";
 
 import { NestFactory } from "@nestjs/core";
 import cookieParser from "cookie-parser";
-import { AppModule } from "./app.module";
-import { AllExceptionsFilter } from "./common/all-exceptions.filter";
-import { resolvePort } from "./common/config";
+import { AppModule } from "@src/app.module";
+import { AllExceptionsFilter } from "@src/common/all-exceptions.filter";
+import { resolvePort } from "@src/common/config";
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);

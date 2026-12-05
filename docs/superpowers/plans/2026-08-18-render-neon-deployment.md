@@ -629,7 +629,7 @@ The guide must cover, in this order: what is being deployed and roughly what it 
 In `README.md`, add to the Documentation list:
 
 ```markdown
-- [`docs/deployment.md`](docs/deployment.md) — how the app is deployed to
+- [`docs/deployment.md`](https://github.com/Reboy0/testing-school-app/blob/main/docs/deployment.md) — how the app is deployed to
   Render with a Neon Postgres database, and what the free tier costs you in
   cold starts.
 ```

@@ -1,6 +1,6 @@
 "use client";
 
-import { borderFor, controlClassName, FieldShell } from "./FieldShell";
+import { borderFor, controlClassName, FieldShell } from "@/components/FieldShell";
 
 export function DateField({
   id, label, value, onChange, errors, required,

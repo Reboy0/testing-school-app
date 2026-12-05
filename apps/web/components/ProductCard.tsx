@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { formatCents } from "../lib/money";
-import type { Product } from "../lib/types";
+import { formatCents } from "@/lib/money";
+import type { Product } from "@/lib/types";
 
 export function ProductCard({
   product,

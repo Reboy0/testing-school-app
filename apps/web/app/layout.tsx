@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
-import { SiteHeader } from "../components/SiteHeader";
-import { CartProvider } from "../lib/cart";
-import { SessionProvider } from "../lib/session";
-import "./globals.css";
+import { SiteHeader } from "@/components/SiteHeader";
+import { CartProvider } from "@/lib/cart";
+import { SessionProvider } from "@/lib/session";
+import "@/app/globals.css";
 
 export const metadata = {
   title: "School App",

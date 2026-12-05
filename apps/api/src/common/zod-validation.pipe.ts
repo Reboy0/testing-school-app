@@ -1,7 +1,7 @@
 import { PipeTransform } from "@nestjs/common";
 import { toFieldErrors } from "@school/shared";
 import { ZodSchema } from "zod";
-import { AppError } from "./error-response";
+import { AppError } from "@src/common/error-response";
 
 export class ZodValidationPipe implements PipeTransform {
   constructor(private readonly schema: ZodSchema) {}

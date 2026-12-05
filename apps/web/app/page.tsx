@@ -1,8 +1,8 @@
 "use client";
 
-import { CataloguePanel } from "../components/CataloguePanel";
-import { LoadingState } from "../components/LoadingState";
-import { useSession } from "../lib/session";
+import { CataloguePanel } from "@/components/CataloguePanel";
+import { LoadingState } from "@/components/LoadingState";
+import { useSession } from "@/lib/session";
 
 export default function HomePage() {
   const { profile, loading } = useSession();

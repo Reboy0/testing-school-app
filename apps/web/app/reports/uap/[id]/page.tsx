@@ -3,10 +3,10 @@
 import { UAP_FIELD_NAMES, UAP_LABELS, UAP_OPTION_LABELS } from "@school/shared";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
-import { FormErrors } from "../../../../components/FormErrors";
-import { RequireAuth } from "../../../../components/RequireAuth";
-import { apiFetch, ApiError } from "../../../../lib/api";
-import type { UapReport } from "../../../../lib/types";
+import { FormErrors } from "@/components/FormErrors";
+import { RequireAuth } from "@/components/RequireAuth";
+import { apiFetch, ApiError } from "@/lib/api";
+import type { UapReport } from "@/lib/types";
 
 /** The fields whose stored value is an option code rather than prose. */
 const CHOICE_FIELDS = new Set([

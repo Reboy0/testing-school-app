@@ -1,6 +1,6 @@
 "use client";
 
-import { borderFor, controlClassName, FieldShell } from "./FieldShell";
+import { borderFor, controlClassName, FieldShell } from "@/components/FieldShell";
 
 export function SelectField({
   id, label, value, onChange, options, optionLabels, errors, required, placeholder = "Select…",

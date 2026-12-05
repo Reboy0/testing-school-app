@@ -1,8 +1,8 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
-import { apiFetch } from "./api";
-import type { UserProfile } from "./types";
+import { apiFetch } from "@/lib/api";
+import type { UserProfile } from "@/lib/types";
 
 export interface Session {
   profile: UserProfile | null;

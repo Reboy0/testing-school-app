@@ -1,8 +1,8 @@
 import { Injectable } from "@nestjs/common";
 import { Address, Prisma, Role, User } from "@prisma/client";
 import { AddressInput, UpdateProfileInput } from "@school/shared";
-import { AppError } from "../common/error-response";
-import { PrismaService } from "../prisma/prisma.service";
+import { AppError } from "@src/common/error-response";
+import { PrismaService } from "@src/prisma/prisma.service";
 
 /**
  * Prisma raises P2025 ("an operation failed because it depends on one or more

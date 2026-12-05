@@ -1,8 +1,8 @@
 import { Module } from "@nestjs/common";
 import { JwtModule } from "@nestjs/jwt";
-import { jwtOptions } from "../common/jwt-options";
-import { CartController } from "./cart.controller";
-import { CartService } from "./cart.service";
+import { jwtOptions } from "@src/common/jwt-options";
+import { CartController } from "@src/cart/cart.controller";
+import { CartService } from "@src/cart/cart.service";
 
 // JwtModule is registered here rather than imported from AuthModule on
 // purpose: AuthModule needs CartService to hand a signed-out visitor's cart

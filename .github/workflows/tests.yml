@@ -1,0 +1,192 @@
+name: Tests
+
+# Every test job runs the same root command a developer runs (`pnpm t:*`), writes a JUnit report, uploads it and
+# reports it to OpenCards (.github/actions/report-to-opencards). Cheap checks first: a broken plan or a lint error
+# fails before Docker or a browser starts.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  # Actions → Tests → "Run workflow": run all suites or one, with the E2E scope and browser of your choice.
+  # plan and static always run first, as on every push.
+  workflow_dispatch:
+    inputs:
+      suite:
+        description: Which tests to run
+        type: choice
+        options: [all, backend-unit, frontend, api, e2e]
+        default: all
+      e2e_scope:
+        description: "E2E: smoke (@smoke only) or full (every E2E test)"
+        type: choice
+        options: [full, smoke]
+        default: full
+      browser:
+        description: "E2E: the browser to run in"
+        type: choice
+        options: [all, chromium, firefox, webkit]
+        default: all
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CI: "true"
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24 }
+      - run: node scripts/check-test-plan.mjs
+
+  static:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6 # the pnpm version comes from packageManager in package.json
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm -r --if-present typecheck
+      - run: pnpm --filter @school/api typecheck:test
+
+  backend-unit:
+    needs: [plan, static]
+    # On a manual run, only when this suite (or all) was chosen; on push and pull request, always.
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.suite == 'all' || inputs.suite == 'backend-unit' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6 # the pnpm version comes from packageManager in package.json
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm t:be
+      - name: Test results
+        if: ${{ !cancelled() }}
+        run: node scripts/junit-summary.mjs apps/api/reports/junit.xml "Backend unit tests"
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with: { name: junit-backend-unit, path: apps/api/reports/junit.xml, if-no-files-found: ignore }
+      - uses: ./.github/actions/report-to-opencards
+        if: ${{ !cancelled() }}
+        with: { junit: apps/api/reports/junit.xml, suite: backend-unit, token: "${{ secrets.OPENCARDS_TOKEN }}" }
+
+  frontend:
+    needs: [plan, static]
+    # On a manual run, only when this suite (or all) was chosen; on push and pull request, always.
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.suite == 'all' || inputs.suite == 'frontend' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6 # the pnpm version comes from packageManager in package.json
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm t:fe
+      - name: Test results
+        if: ${{ !cancelled() }}
+        run: node scripts/junit-summary.mjs apps/web/reports/junit.xml "Frontend component tests"
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with: { name: junit-frontend, path: apps/web/reports/junit.xml, if-no-files-found: ignore }
+      - uses: ./.github/actions/report-to-opencards
+        if: ${{ !cancelled() }}
+        with: { junit: apps/web/reports/junit.xml, suite: frontend, token: "${{ secrets.OPENCARDS_TOKEN }}" }
+
+  # The app runs in-process; Postgres comes from testcontainers (hosted runners have Docker), one database per worker.
+  api:
+    needs: [plan, static]
+    # On a manual run, only when this suite (or all) was chosen; on push and pull request, always.
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.suite == 'all' || inputs.suite == 'api' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6 # the pnpm version comes from packageManager in package.json
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm t:api
+      - name: Test results
+        if: ${{ !cancelled() }}
+        run: node scripts/junit-summary.mjs apps/api/reports/junit.xml "API tests"
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with: { name: junit-api, path: apps/api/reports/junit.xml, if-no-files-found: ignore }
+      - uses: ./.github/actions/report-to-opencards
+        if: ${{ !cancelled() }}
+        with: { junit: apps/api/reports/junit.xml, suite: api, token: "${{ secrets.OPENCARDS_TOKEN }}" }
+
+  # The whole stack: Postgres as a service, the API and the web app started by Playwright's webServer. One job per
+  # browser, running in parallel; inside each, Playwright runs the tests in parallel workers (playwright.config.ts).
+  e2e:
+    needs: [plan, static, backend-unit, frontend, api]
+    # After the suites before it, when none of them failed; a suite left out of a manual run counts as skipped, not
+    # failed, so "Run workflow" with suite e2e runs E2E alone.
+    if: >-
+      ${{ !cancelled() && !contains(needs.*.result, 'failure')
+      && (github.event_name != 'workflow_dispatch' || inputs.suite == 'all' || inputs.suite == 'e2e') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        # Every browser, or the one chosen on a manual run.
+        browser: ${{ fromJSON((inputs.browser && inputs.browser != 'all') && format('["{0}"]', inputs.browser) || '["chromium","firefox","webkit"]') }}
+    name: e2e (${{ matrix.browser }})
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env: { POSTGRES_USER: school, POSTGRES_PASSWORD: school, POSTGRES_DB: school }
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U school"
+          --health-interval 3s --health-timeout 3s --health-retries 20
+    env:
+      # The API under test (read from the real environment; there is no apps/api/.env in CI).
+      DATABASE_URL: postgresql://school:school@localhost:5432/school
+      JWT_SECRET: ci-secret
+      APP_URL: http://localhost:3000
+      # The E2E package (e2e-testing/env.ts).
+      BASE_URL: http://localhost:3000
+      API_URL: http://localhost:4000
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6 # the pnpm version comes from packageManager in package.json
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - name: Migrate and seed the database
+        run: |
+          pnpm --filter @school/api exec prisma migrate deploy
+          pnpm --filter @school/api exec tsx prisma/seed.ts
+      - run: pnpm --filter e2e-testing exec playwright install --with-deps ${{ matrix.browser }}
+      # Pull requests run the @smoke subset, main runs everything, a manual run runs the scope chosen.
+      - run: >-
+          pnpm ${{ (github.event_name == 'pull_request' || inputs.e2e_scope == 'smoke') && 't:e2e:smoke' || 't:e2e' }}
+          --project=${{ matrix.browser }}
+      - name: Test results
+        if: ${{ !cancelled() }}
+        run: node scripts/junit-summary.mjs e2e-testing/test-results/junit.xml "E2E tests (${{ matrix.browser }})"
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: e2e-report-${{ matrix.browser }}
+          path: |
+            e2e-testing/playwright-report
+            e2e-testing/test-results
+          if-no-files-found: ignore
+      # A matrix leg is a suite of its own in OpenCards, so the three browsers do not replace each other's report.
+      - uses: ./.github/actions/report-to-opencards
+        if: ${{ !cancelled() }}
+        with: { junit: e2e-testing/test-results/junit.xml, suite: "e2e-${{ matrix.browser }}", token: "${{ secrets.OPENCARDS_TOKEN }}" }

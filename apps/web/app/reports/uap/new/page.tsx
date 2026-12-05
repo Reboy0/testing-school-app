@@ -2,8 +2,8 @@
 
 import { Suspense } from "react";
 import { emptyUapReportDraft } from "@school/shared";
-import { RequireAuth } from "../../../../components/RequireAuth";
-import { UapReportForm } from "../../../../components/uap/UapReportForm";
+import { RequireAuth } from "@/components/RequireAuth";
+import { UapReportForm } from "@/components/uap/UapReportForm";
 
 export default function NewUapReportPage() {
   return (

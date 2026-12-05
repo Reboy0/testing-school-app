@@ -1,6 +1,6 @@
 "use client";
 
-import { CataloguePanel } from "../../components/CataloguePanel";
+import { CataloguePanel } from "@/components/CataloguePanel";
 
 export default function CataloguePage() {
   return (

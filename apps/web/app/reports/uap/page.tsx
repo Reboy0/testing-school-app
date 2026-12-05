@@ -2,10 +2,10 @@
 
 import { UAP_OPTION_LABELS } from "@school/shared";
 import { Suspense, useEffect, useState } from "react";
-import { FormErrors } from "../../../components/FormErrors";
-import { RequireAuth } from "../../../components/RequireAuth";
-import { apiFetch, ApiError } from "../../../lib/api";
-import type { UapReportSummary } from "../../../lib/types";
+import { FormErrors } from "@/components/FormErrors";
+import { RequireAuth } from "@/components/RequireAuth";
+import { apiFetch, ApiError } from "@/lib/api";
+import type { UapReportSummary } from "@/lib/types";
 
 export default function UapReportsPage() {
   return (

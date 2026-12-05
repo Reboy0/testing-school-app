@@ -1,4 +1,4 @@
-import { productImageSvg } from "../../../lib/product-image";
+import { productImageSvg } from "@/lib/product-image";
 
 /**
  * Serves a product's cover art. The picture is a function of the slug in the

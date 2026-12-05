@@ -1,0 +1,17 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "allowImportingTsExtensions": true,
+    "noEmit": true,
+    "declaration": false,
+    "baseUrl": "..",
+    "paths": {
+      "@src/*": ["src/*"],
+      "@seed/*": ["prisma/*"],
+      "@test/*": ["test/*"]
+    }
+  },
+  "include": [".", "../src/**/*.unit.spec.ts", "../vitest.config.mts"]
+}

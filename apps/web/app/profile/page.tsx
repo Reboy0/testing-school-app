@@ -1,9 +1,9 @@
 "use client";
 
 import { Suspense } from "react";
-import { AddressesPanel } from "../../components/AddressesPanel";
-import { ProfileForm } from "../../components/ProfileForm";
-import { RequireAuth } from "../../components/RequireAuth";
+import { AddressesPanel } from "@/components/AddressesPanel";
+import { ProfileForm } from "@/components/ProfileForm";
+import { RequireAuth } from "@/components/RequireAuth";
 
 export default function ProfilePage() {
   return (

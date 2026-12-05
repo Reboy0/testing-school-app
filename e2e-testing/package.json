@@ -1,0 +1,21 @@
+{
+  "name": "e2e-testing",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "test": "playwright test",
+    "test:smoke": "playwright test --grep @smoke",
+    "typecheck": "tsc --noEmit -p ."
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.2",
+    "@school/api-client": "workspace:*",
+    "@school/db-client": "workspace:*",
+    "@school/test-data": "workspace:*",
+    "@types/node": "^22",
+    "dotenv": "^16.6.1",
+    "envalid": "9.0.0",
+    "typescript": "^5.9.3"
+  }
+}

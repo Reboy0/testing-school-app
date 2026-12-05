@@ -2,9 +2,9 @@
 
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { apiFetch, ApiError } from "../lib/api";
-import type { UserProfile } from "../lib/types";
-import { FormErrors } from "./FormErrors";
+import { apiFetch, ApiError } from "@/lib/api";
+import type { UserProfile } from "@/lib/types";
+import { FormErrors } from "@/components/FormErrors";
 
 export function RequireAuth({ children }: { children: (profile: UserProfile) => React.ReactNode }) {
   const router = useRouter();

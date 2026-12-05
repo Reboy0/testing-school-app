@@ -3,11 +3,11 @@
 import { toDraft } from "@school/shared";
 import { useParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
-import { FormErrors } from "../../../../../components/FormErrors";
-import { RequireAuth } from "../../../../../components/RequireAuth";
-import { UapReportForm } from "../../../../../components/uap/UapReportForm";
-import { apiFetch, ApiError } from "../../../../../lib/api";
-import type { UapReport } from "../../../../../lib/types";
+import { FormErrors } from "@/components/FormErrors";
+import { RequireAuth } from "@/components/RequireAuth";
+import { UapReportForm } from "@/components/uap/UapReportForm";
+import { apiFetch, ApiError } from "@/lib/api";
+import type { UapReport } from "@/lib/types";
 
 export default function EditUapReportPage() {
   const params = useParams<{ id: string }>();

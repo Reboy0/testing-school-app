@@ -7,7 +7,7 @@ follow. What it does cost is described under [Free-tier
 behaviour](#free-tier-behaviour); read that section before concluding the
 deployment is broken.
 
-The services are declared in [`render.yaml`](../render.yaml) at the repository
+The services are declared in [`render.yaml`](https://github.com/Reboy0/testing-school-app/blob/main/render.yaml) at the repository
 root, so the deployment lives in git rather than in dashboard clicks. The
 database is deliberately not declared there: Render deletes a free Postgres
 instance 30 days after it is created, taking the data with it, while Neon's
