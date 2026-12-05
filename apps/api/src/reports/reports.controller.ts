@@ -10,10 +10,10 @@ import {
   UseGuards,
 } from "@nestjs/common";
 import { uapReportSchema, UapReportValues } from "@school/shared";
-import { CurrentUser, CurrentUserPayload } from "../auth/current-user.decorator";
-import { JwtAuthGuard } from "../auth/jwt-auth.guard";
-import { ZodValidationPipe } from "../common/zod-validation.pipe";
-import { ReportsService, UapReportSummary, UapReportView } from "./reports.service";
+import { CurrentUser, CurrentUserPayload } from "@src/auth/current-user.decorator";
+import { JwtAuthGuard } from "@src/auth/jwt-auth.guard";
+import { ZodValidationPipe } from "@src/common/zod-validation.pipe";
+import { ReportsService, UapReportSummary, UapReportView } from "@src/reports/reports.service";
 
 // Every route is an agent reading or writing their own reports, so the guard
 // sits on the controller rather than on each handler.

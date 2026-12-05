@@ -2,10 +2,10 @@
 // this file runs as its own process, so it needs apps/api/.env loaded here
 // rather than relying on the Prisma CLI having loaded it earlier. A hosted
 // deployment sets DATABASE_URL in the environment instead, which wins.
-import "../src/common/load-env";
+import "@src/common/load-env";
 
 import { PrismaClient } from "@prisma/client";
-import { CATEGORIES, PRODUCTS, categoryIdBySlug, imageUrlFor, productId } from "./catalogue-data";
+import { CATEGORIES, PRODUCTS, categoryIdBySlug, imageUrlFor, productId } from "@seed/catalogue-data";
 
 /**
  * Puts the shop's catalogue into whatever database DATABASE_URL points at,

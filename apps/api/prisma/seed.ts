@@ -1,13 +1,13 @@
 // Must come first: PrismaClient reads DATABASE_URL as it is constructed, and
 // `pnpm db:reset` runs this file as its own process, so it needs apps/api/.env
 // loaded here rather than relying on the Prisma CLI having loaded it earlier.
-import "../src/common/load-env";
+import "@src/common/load-env";
 
 import { PrismaClient } from "@prisma/client";
-import { hashPassword } from "../src/common/crypto.util";
-import { CATEGORIES, PRODUCTS, categoryIdBySlug, imageUrlFor, productId } from "./catalogue-data";
-import { DEMO_ADDRESSES, DEMO_CREATED_AT, DEMO_PASSWORD, DEMO_USERS } from "./demo-accounts";
-import { DEMO_UAP_REPORTS } from "./uap-reports-data";
+import { hashPassword } from "@src/common/crypto.util";
+import { CATEGORIES, PRODUCTS, categoryIdBySlug, imageUrlFor, productId } from "@seed/catalogue-data";
+import { DEMO_ADDRESSES, DEMO_CREATED_AT, DEMO_PASSWORD, DEMO_USERS } from "@seed/demo-accounts";
+import { DEMO_UAP_REPORTS } from "@seed/uap-reports-data";
 
 const prisma = new PrismaClient();
 

@@ -1,8 +1,8 @@
 import { Injectable } from "@nestjs/common";
 import { Prisma, UapReport } from "@prisma/client";
 import { UapReportValues } from "@school/shared";
-import { AppError } from "../common/error-response";
-import { PrismaService } from "../prisma/prisma.service";
+import { AppError } from "@src/common/error-response";
+import { PrismaService } from "@src/prisma/prisma.service";
 
 /** A filed report, in the same shape the form submitted. */
 export interface UapReportView extends UapReportValues {

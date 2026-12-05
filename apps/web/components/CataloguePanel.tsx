@@ -1,11 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { ApiError } from "../lib/api";
-import { useCart } from "../lib/cart";
-import type { Cart } from "../lib/types";
-import { Catalogue } from "./Catalogue";
-import { FormErrors } from "./FormErrors";
+import { ApiError } from "@/lib/api";
+import { useCart } from "@/lib/cart";
+import type { Cart } from "@/lib/types";
+import { Catalogue } from "@/components/Catalogue";
+import { FormErrors } from "@/components/FormErrors";
 
 /**
  * How many of each product the cart holds, so a product's card can say it is

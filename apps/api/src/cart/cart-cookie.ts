@@ -1,5 +1,5 @@
 import type { CookieOptions } from "express";
-import { cookieSecurity } from "../common/config";
+import { cookieSecurity } from "@src/common/config";
 
 /** The cookie that tells a signed-out browser which cart is its own. */
 export const CART_COOKIE = "cart_token";

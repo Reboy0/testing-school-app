@@ -1,9 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { apiFetch, ApiError } from "../lib/api";
-import type { Address } from "../lib/types";
-import { FormErrors } from "./FormErrors";
+import { apiFetch, ApiError } from "@/lib/api";
+import type { Address } from "@/lib/types";
+import { FormErrors } from "@/components/FormErrors";
 
 export function AddressList({ addresses, onDeleted }: { addresses: Address[]; onDeleted: (id: string) => void }) {
   const [message, setMessage] = useState<string | null>(null);

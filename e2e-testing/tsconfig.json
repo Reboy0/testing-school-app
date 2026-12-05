@@ -1,0 +1,43 @@
+{
+  "compilerOptions": {
+    "target": "ES2023",
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "allowImportingTsExtensions": true,
+    "strict": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "esModuleInterop": true,
+    "types": [
+      "node"
+    ],
+    "paths": {
+      "@app/*": [
+        "./app/*"
+      ],
+      "@api/*": [
+        "./api/*"
+      ],
+      "@fixture/*": [
+        "./fixture/*"
+      ],
+      "@utils/*": [
+        "./utils/*"
+      ],
+      "@env": [
+        "./env.ts"
+      ],
+      "@tags": [
+        "./tags.ts"
+      ]
+    }
+  },
+  "include": [
+    "**/*.ts"
+  ],
+  "exclude": [
+    "node_modules",
+    "playwright-report",
+    "test-results"
+  ]
+}

@@ -1,9 +1,26 @@
 name: Tests
 
-# Placeholder on main until the test framework (branch test/framework, pull request #2) is merged. It only exists so
-# that Actions → Tests shows "Run workflow": choose the branch test/framework there and the full workflow from that
-# branch runs, with the suite, E2E scope and browser you pick. Merging #2 replaces this file with the full workflow.
+# Every test job runs the same root command a developer runs (`pnpm t:*`), writes a JUnit report, uploads it and
+# reports it to OpenCards (.github/actions/report-to-opencards). Cheap checks first: a broken plan or a lint error
+# fails before Docker or a browser starts.
+#
+# When it runs:
+#   - every push to any branch: each new commit is tested;
+#   - a pull request into main is opened (a draft too), reopened or marked ready: the code as it would land in main;
+#   - by hand: Actions → Tests → "Run workflow";
+#   - before a deploy: Render deploys a commit of main only once its checks pass (render.yaml, autoDeployTrigger);
+#   - after a deploy: post-deploy.yml calls this workflow for the deployed commit.
+# Code that already passed the whole suite is not tested again (the `gate` job): the same tree of files, from a
+# branch commit, a pull request's merge or the merge commit on main, is tested once. A run by hand of this workflow
+# (its form filled in, `inputs.suite` set) always runs; a call from post-deploy.yml goes through the gate.
 on:
+  push:
+  pull_request:
+    branches: [main]
+    # Not `synchronize`: a new commit on the pull request's branch is tested by its push.
+    types: [opened, reopened, ready_for_review]
+  # Actions → Tests → "Run workflow": run all suites or one, with the E2E scope and browser of your choice.
+  # plan and static always run first, as on every push.
   workflow_dispatch:
     inputs:
       suite:
@@ -21,10 +38,224 @@ on:
         type: choice
         options: [all, chromium, firefox, webkit]
         default: all
+  # post-deploy.yml: the deployed commit, tested unless the gate finds it already passed.
+  workflow_call:
+
+concurrency:
+  group: tests-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  actions: read # the gate looks up earlier runs' artifacts
+
+env:
+  CI: "true"
 
 jobs:
-  no-tests-here:
+  # Has this exact code (the tree of files) already passed the whole suite? A full, green run leaves an artifact
+  # named tested-<tree> (job mark-tested); finding one skips every job below. A run by hand always runs.
+  gate:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      run: ${{ steps.check.outputs.run }}
+      tree: ${{ steps.check.outputs.tree }}
     steps:
-      - run: |
-          echo "::notice::main has no test framework yet. Run this workflow on the branch test/framework (pull request #2)."
+      - uses: actions/checkout@v7
+      - id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tree=$(git rev-parse 'HEAD^{tree}')
+          echo "tree=$tree" >> "$GITHUB_OUTPUT"
+          # A run by hand of this workflow (its form filled in) always runs; a call from post-deploy.yml does not.
+          if [ -n "${{ inputs.suite }}" ]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"; echo "A run by hand: testing."; exit 0
+          fi
+          found=$(gh api "repos/${{ github.repository }}/actions/artifacts?name=tested-$tree&per_page=10" \
+            -q '[.artifacts[] | select(.expired | not)] | length')
+          if [ "$found" -gt 0 ]; then
+            echo "run=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Tree $tree already passed the whole suite; not testing it again."
+          else
+            echo "run=true" >> "$GITHUB_OUTPUT"; echo "Tree $tree has not been tested: testing."
+          fi
+
+  plan:
+    needs: gate
+    if: ${{ needs.gate.outputs.run == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24 }
+      - run: node scripts/check-test-plan.mjs
+
+  static:
+    needs: gate
+    if: ${{ needs.gate.outputs.run == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6 # the pnpm version comes from packageManager in package.json
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm -r --if-present typecheck
+      - run: pnpm --filter @school/api typecheck:test
+
+  backend-unit:
+    needs: [plan, static]
+    # On a manual run, only when this suite (or all) was chosen; on push and pull request, always.
+    if: ${{ needs.gate.outputs.run == 'true' && (!inputs.suite || inputs.suite == 'all' || inputs.suite == 'backend-unit') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6 # the pnpm version comes from packageManager in package.json
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm t:be
+      - name: Test results
+        if: ${{ !cancelled() }}
+        run: node scripts/junit-summary.mjs apps/api/reports/junit.xml "Backend unit tests"
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with: { name: junit-backend-unit, path: apps/api/reports/junit.xml, if-no-files-found: ignore }
+      - uses: ./.github/actions/report-to-opencards
+        if: ${{ !cancelled() }}
+        with: { junit: apps/api/reports/junit.xml, suite: backend-unit, token: "${{ secrets.OPENCARDS_TOKEN }}" }
+
+  frontend:
+    needs: [plan, static]
+    # On a manual run, only when this suite (or all) was chosen; on push and pull request, always.
+    if: ${{ needs.gate.outputs.run == 'true' && (!inputs.suite || inputs.suite == 'all' || inputs.suite == 'frontend') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6 # the pnpm version comes from packageManager in package.json
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm t:fe
+      - name: Test results
+        if: ${{ !cancelled() }}
+        run: node scripts/junit-summary.mjs apps/web/reports/junit.xml "Frontend component tests"
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with: { name: junit-frontend, path: apps/web/reports/junit.xml, if-no-files-found: ignore }
+      - uses: ./.github/actions/report-to-opencards
+        if: ${{ !cancelled() }}
+        with: { junit: apps/web/reports/junit.xml, suite: frontend, token: "${{ secrets.OPENCARDS_TOKEN }}" }
+
+  # The app runs in-process; Postgres comes from testcontainers (hosted runners have Docker), one database per worker.
+  api:
+    needs: [plan, static]
+    # On a manual run, only when this suite (or all) was chosen; on push and pull request, always.
+    if: ${{ needs.gate.outputs.run == 'true' && (!inputs.suite || inputs.suite == 'all' || inputs.suite == 'api') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6 # the pnpm version comes from packageManager in package.json
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm t:api
+      - name: Test results
+        if: ${{ !cancelled() }}
+        run: node scripts/junit-summary.mjs apps/api/reports/junit.xml "API tests"
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with: { name: junit-api, path: apps/api/reports/junit.xml, if-no-files-found: ignore }
+      - uses: ./.github/actions/report-to-opencards
+        if: ${{ !cancelled() }}
+        with: { junit: apps/api/reports/junit.xml, suite: api, token: "${{ secrets.OPENCARDS_TOKEN }}" }
+
+  # The whole stack: Postgres as a service, the API and the web app started by Playwright's webServer. One job per
+  # browser, running in parallel; inside each, Playwright runs the tests in parallel workers (playwright.config.ts).
+  e2e:
+    needs: [gate, plan, static, backend-unit, frontend, api]
+    # After the suites before it, when none of them failed; a suite left out of a manual run counts as skipped, not
+    # failed, so "Run workflow" with suite e2e runs E2E alone.
+    if: >-
+      ${{ !cancelled() && needs.gate.outputs.run == 'true' && !contains(needs.*.result, 'failure')
+      && (!inputs.suite || inputs.suite == 'all' || inputs.suite == 'e2e') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        # Every browser, or the one chosen on a manual run.
+        browser: ${{ fromJSON((inputs.browser && inputs.browser != 'all') && format('["{0}"]', inputs.browser) || '["chromium","firefox","webkit"]') }}
+    name: e2e (${{ matrix.browser }})
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env: { POSTGRES_USER: school, POSTGRES_PASSWORD: school, POSTGRES_DB: school }
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U school"
+          --health-interval 3s --health-timeout 3s --health-retries 20
+    env:
+      # The API under test (read from the real environment; there is no apps/api/.env in CI).
+      DATABASE_URL: postgresql://school:school@localhost:5432/school
+      JWT_SECRET: ci-secret
+      APP_URL: http://localhost:3000
+      # The E2E package (e2e-testing/env.ts).
+      BASE_URL: http://localhost:3000
+      API_URL: http://localhost:4000
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6 # the pnpm version comes from packageManager in package.json
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - name: Migrate and seed the database
+        run: |
+          pnpm --filter @school/api exec prisma migrate deploy
+          pnpm --filter @school/api exec tsx prisma/seed.ts
+      - run: pnpm --filter e2e-testing exec playwright install --with-deps ${{ matrix.browser }}
+      # Every automatic run is the full suite; a run by hand runs the scope chosen.
+      - run: >-
+          pnpm ${{ inputs.e2e_scope == 'smoke' && 't:e2e:smoke' || 't:e2e' }}
+          --project=${{ matrix.browser }}
+      - name: Test results
+        if: ${{ !cancelled() }}
+        run: node scripts/junit-summary.mjs e2e-testing/test-results/junit.xml "E2E tests (${{ matrix.browser }})"
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: e2e-report-${{ matrix.browser }}
+          path: |
+            e2e-testing/playwright-report
+            e2e-testing/test-results
+          if-no-files-found: ignore
+      # A matrix leg is a suite of its own in OpenCards, so the three browsers do not replace each other's report.
+      - uses: ./.github/actions/report-to-opencards
+        if: ${{ !cancelled() }}
+        with: { junit: e2e-testing/test-results/junit.xml, suite: "e2e-${{ matrix.browser }}", token: "${{ secrets.OPENCARDS_TOKEN }}" }
+
+  # Records that this tree passed the whole suite, so the gate skips it next time: a push of the same commit to
+  # another branch, the pull request's merge, the merge commit on main, the deploy. Only a complete automatic run
+  # counts (a run by hand may have left suites out).
+  mark-tested:
+    needs: [gate, plan, static, backend-unit, frontend, api, e2e]
+    if: >-
+      ${{ needs.gate.outputs.run == 'true' && !inputs.suite
+      && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') && !contains(needs.*.result, 'skipped') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: echo "${{ github.sha }} passed the whole suite" > tested.txt
+      - uses: actions/upload-artifact@v7
+        with:
+          name: tested-${{ needs.gate.outputs.tree }}
+          path: tested.txt
+          retention-days: 90

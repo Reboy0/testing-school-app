@@ -1,6 +1,6 @@
 "use client";
 
-import { focusField } from "../FieldShell";
+import { focusField } from "@/components/FieldShell";
 
 /**
  * The block at the top of a rejected form. It says how many fields need

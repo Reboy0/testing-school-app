@@ -1,6 +1,6 @@
 import { CanActivate, ExecutionContext, Injectable } from "@nestjs/common";
 import { JwtService } from "@nestjs/jwt";
-import { AppError } from "../common/error-response";
+import { AppError } from "@src/common/error-response";
 
 interface AccessTokenPayload {
   sub: string;

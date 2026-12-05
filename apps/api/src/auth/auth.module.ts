@@ -1,11 +1,11 @@
 import { Module } from "@nestjs/common";
 import { JwtModule } from "@nestjs/jwt";
-import { CartModule } from "../cart/cart.module";
-import { jwtOptions } from "../common/jwt-options";
-import { MailModule } from "../mail/mail.module";
-import { AuthController } from "./auth.controller";
-import { AuthService } from "./auth.service";
-import { JwtAuthGuard } from "./jwt-auth.guard";
+import { CartModule } from "@src/cart/cart.module";
+import { jwtOptions } from "@src/common/jwt-options";
+import { MailModule } from "@src/mail/mail.module";
+import { AuthController } from "@src/auth/auth.controller";
+import { AuthService } from "@src/auth/auth.service";
+import { JwtAuthGuard } from "@src/auth/jwt-auth.guard";
 
 @Module({
   imports: [

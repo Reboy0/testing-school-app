@@ -1,5 +1,5 @@
 import { ArgumentsHost, Catch, ExceptionFilter, HttpException } from "@nestjs/common";
-import { AppError, ErrorBody } from "./error-response";
+import { AppError, ErrorBody } from "@src/common/error-response";
 
 @Catch()
 export class AllExceptionsFilter implements ExceptionFilter {

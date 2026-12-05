@@ -1,10 +1,10 @@
 import { Injectable } from "@nestjs/common";
 import { Category, Prisma } from "@prisma/client";
 import { CatalogueQuery, SortOption } from "@school/shared";
-import { effectivePriceCents } from "../common/money";
-import { PAGE_SIZE, pageSlice, totalPages } from "../common/pagination";
-import { PrismaService } from "../prisma/prisma.service";
-import { productWhere } from "./product-filters";
+import { effectivePriceCents } from "@src/common/money";
+import { PAGE_SIZE, pageSlice, totalPages } from "@src/common/pagination";
+import { PrismaService } from "@src/prisma/prisma.service";
+import { productWhere } from "@src/catalog/product-filters";
 
 export interface CategoryView {
   id: string;

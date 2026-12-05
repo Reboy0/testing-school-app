@@ -1,6 +1,6 @@
 "use client";
 
-import { borderFor, controlClassName, FieldShell } from "./FieldShell";
+import { borderFor, controlClassName, FieldShell } from "@/components/FieldShell";
 
 /**
  * The counter measures what the validator measures — the trimmed value, in

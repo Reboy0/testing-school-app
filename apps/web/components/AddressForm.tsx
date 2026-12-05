@@ -1,9 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { apiFetch, ApiError } from "../lib/api";
-import type { Address, FieldErrors } from "../lib/types";
-import { FormErrors } from "./FormErrors";
+import { apiFetch, ApiError } from "@/lib/api";
+import type { Address, FieldErrors } from "@/lib/types";
+import { FormErrors } from "@/components/FormErrors";
 
 const inputClassName = "w-full rounded-md border bg-surface px-3 py-2 text-sm text-text placeholder:text-text-muted";
 const errorClassName = "mt-1 space-y-0.5 text-sm text-danger";

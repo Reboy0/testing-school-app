@@ -1,10 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { apiFetch, ApiError } from "../lib/api";
-import type { FieldErrors } from "../lib/types";
-import { Field } from "./Field";
-import { FormErrors } from "./FormErrors";
+import { apiFetch, ApiError } from "@/lib/api";
+import type { FieldErrors } from "@/lib/types";
+import { Field } from "@/components/Field";
+import { FormErrors } from "@/components/FormErrors";
 
 export function ForgotPasswordForm() {
   const [email, setEmail] = useState("");

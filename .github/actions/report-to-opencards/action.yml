@@ -1,0 +1,46 @@
+name: Report to OpenCards
+description: >
+  Posts one test job's JUnit report to OpenCards, which joins each result to the plan scenario whose ID starts the
+  test title. Call it with the step condition "not cancelled" so failing suites are reported too. It never fails the
+  job: until the OPENCARDS_TOKEN secret is set, it logs "opencards: not sent - missing OPENCARDS_TOKEN" and exits 0.
+inputs:
+  junit:
+    description: Path of the JUnit XML report, from the repository root
+    required: true
+  suite:
+    description: Name of this set of tests in OpenCards (one per job)
+    required: true
+  token:
+    description: The OPENCARDS_TOKEN secret (a CI token with the editor role)
+    required: false
+    default: ""
+  url:
+    description: The OpenCards instance
+    required: false
+    default: https://yurii-org.opencards.dev
+  product:
+    description: The product slug in OpenCards
+    required: false
+    default: school-app
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        OPENCARDS_URL: ${{ inputs.url }}
+        OPENCARDS_PRODUCT: ${{ inputs.product }}
+        OPENCARDS_TOKEN: ${{ inputs.token }}
+        OPENCARDS_ROOT_DIR: ${{ github.workspace }}
+        OPENCARDS_BUILD_ID: ${{ github.run_id }}-${{ github.run_attempt }}
+        OPENCARDS_BRANCH: ${{ github.head_ref || github.ref_name }}
+        OPENCARDS_COMMIT: ${{ github.sha }}
+        OPENCARDS_JOB_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        JUNIT: ${{ inputs.junit }}
+        SUITE: ${{ inputs.suite }}
+      run: |
+        for name in OPENCARDS_URL OPENCARDS_PRODUCT OPENCARDS_TOKEN; do
+          if [ -z "${!name}" ]; then echo "opencards: not sent - missing $name"; exit 0; fi
+        done
+        if [ ! -f "$JUNIT" ]; then echo "opencards: not sent - no report at $JUNIT"; exit 0; fi
+        curl -fsSL "$OPENCARDS_URL/api/ci/reporter.mjs" -o "$RUNNER_TEMP/opencards-report.mjs" || exit 0
+        node "$RUNNER_TEMP/opencards-report.mjs" "$JUNIT" "$SUITE" || exit 0

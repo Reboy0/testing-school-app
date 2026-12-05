@@ -1,0 +1,16 @@
+import { test } from "@fixture/test";
+
+test.describe("Sign in", () => {
+  // Known defect: LoginForm always navigates to "/" and ignores ?returnTo= (apps/web/components/LoginForm.tsx).
+  test.fail("LOGIN-05: after signing in from a page that required it, the user is back on that page", async ({
+    unauthorizedApp: { profile, signIn },
+    createdUser,
+  }) => {
+    await profile.open();
+    await signIn.expectReturnTo("/profile");
+
+    await signIn.signInAndExpectAccepted(createdUser.email, createdUser.password);
+
+    await profile.expectLoaded();
+  });
+});

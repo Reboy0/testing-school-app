@@ -1,7 +1,7 @@
 "use client";
 
-import { Field } from "./Field";
-import type { Category, SortOption } from "../lib/types";
+import { Field } from "@/components/Field";
+import type { Category, SortOption } from "@/lib/types";
 
 export interface CatalogueFilterValues {
   q: string;

@@ -2,13 +2,31 @@
   "name": "school-app",
   "private": true,
   "packageManager": "pnpm@10.33.3",
-  "engines": { "node": ">=22" },
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "dev": "pnpm --filter @school/api start:dev",
-    "test": "pnpm --filter @school/shared test && pnpm --filter @school/api test && pnpm --filter @school/api test:e2e && pnpm --filter @school/web test && pnpm --filter @school/e2e test",
-    "db:reset": "pnpm --filter @school/api db:reset"
+    "db:reset": "pnpm --filter @school/api db:reset",
+    "lint": "eslint .",
+    "test": "pnpm t:be && pnpm t:api && pnpm t:fe && pnpm t:e2e",
+    "t:be": "pnpm --filter @school/api test:unit",
+    "t:api": "pnpm --filter @school/api test:api",
+    "t:fe": "pnpm --filter @school/web test",
+    "t:e2e": "pnpm --filter e2e-testing test",
+    "t:e2e:smoke": "pnpm --filter e2e-testing test:smoke",
+    "t:plan": "node scripts/check-test-plan.mjs"
   },
   "pnpm": {
-    "onlyBuiltDependencies": ["@prisma/client", "@prisma/engines", "esbuild", "prisma"]
+    "onlyBuiltDependencies": [
+      "@prisma/client",
+      "@prisma/engines",
+      "esbuild",
+      "prisma"
+    ]
+  },
+  "devDependencies": {
+    "eslint": "^9.39.0",
+    "typescript-eslint": "^8.46.0"
   }
 }

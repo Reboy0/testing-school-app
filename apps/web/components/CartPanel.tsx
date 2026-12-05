@@ -1,10 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { ApiError } from "../lib/api";
-import { useCart } from "../lib/cart";
-import { formatCents } from "../lib/money";
-import { FormErrors } from "./FormErrors";
+import { ApiError } from "@/lib/api";
+import { useCart } from "@/lib/cart";
+import { formatCents } from "@/lib/money";
+import { FormErrors } from "@/components/FormErrors";
 
 const stepButtonClasses =
   "inline-flex h-7 w-7 items-center justify-center rounded-md border border-border text-sm font-medium text-text transition-colors hover:text-accent disabled:cursor-not-allowed disabled:opacity-60";
