@@ -1,0 +1,30 @@
+name: Tests
+
+# Placeholder on main until the test framework (branch test/framework, pull request #2) is merged. It only exists so
+# that Actions → Tests shows "Run workflow": choose the branch test/framework there and the full workflow from that
+# branch runs, with the suite, E2E scope and browser you pick. Merging #2 replaces this file with the full workflow.
+on:
+  workflow_dispatch:
+    inputs:
+      suite:
+        description: Which tests to run
+        type: choice
+        options: [all, backend-unit, frontend, api, e2e]
+        default: all
+      e2e_scope:
+        description: "E2E: smoke (@smoke only) or full (every E2E test)"
+        type: choice
+        options: [full, smoke]
+        default: full
+      browser:
+        description: "E2E: the browser to run in"
+        type: choice
+        options: [all, chromium, firefox, webkit]
+        default: all
+
+jobs:
+  no-tests-here:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          echo "::notice::main has no test framework yet. Run this workflow on the branch test/framework (pull request #2)."
