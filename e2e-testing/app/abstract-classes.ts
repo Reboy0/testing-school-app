@@ -27,9 +27,11 @@ export abstract class AppPage extends PageHolder {
     await expect(this.page).toHaveURL(/\/cart$/);
   }
 
+  /** Signs out and waits for the app's own navigation home (SiteHeader pushes "/"), so the next goto cannot race it. */
   async signOutFromHeader(): Promise<void> {
     await this.signOutButton.click();
     await expect(this.signOutButton).toBeHidden({ timeout: SESSION_TIMEOUT });
+    await expect(this.page).toHaveURL(/\/$/, { timeout: SESSION_TIMEOUT });
   }
 
   async expectSignedInHeader(name: string): Promise<void> {
