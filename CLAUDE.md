@@ -28,6 +28,10 @@ Tests, fixtures, helpers and runner configs import through aliases (`@test/*`, `
 
 They import environment variables by name (`import { CI } from '#test/env'`, `import { API_URL } from '@env'`) from `apps/api/test/env.ts`, `apps/web/test/env.ts` or `e2e-testing/env.ts` (envalid), and use them under that name. Never read `process.env` in them. Before using a new variable, declare it there with its validator and export it. Credentials and URLs get no default.
 
+### Assertions live in page and component objects
+
+E2E and component specs read as steps: they call page objects (`e2e-testing/app/page/*`), component objects (`apps/web/test/components/*`) and helpers (`e2e-testing/utils/*`), and every check is one of their `expect…` methods (`cart.expectSummary(…)`, `registerForm.expectFieldError(…)`, `expectRefreshTokenRefused(page, token)`). A spec never calls `expect(` itself; a check a spec needs becomes a method on the object it is about. The API suite is the exception, by its skill: an API spec asserts the status and body of `api.request()` itself.
+
 ### Parametrized tests
 
 One scenario checked with several rows of data is one parametrized test, and the scenario ID goes in the title template, never a `describe`:

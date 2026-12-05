@@ -18,6 +18,12 @@ export class SignIn extends AppPage {
     await expect(this.heading).toBeVisible();
   }
 
+  /** The sign-in page a guarded page sent the visitor to, carrying where to come back to (`?returnTo=`). */
+  async expectReturnTo(path: string): Promise<void> {
+    await this.expectLoaded();
+    await expect(this.page).toHaveURL((url) => url.searchParams.get("returnTo") === path);
+  }
+
   /** Signs in through the form and asserts the API accepted the credentials. */
   async signInAndExpectAccepted(email: string, password: string): Promise<void> {
     await this.emailInput.fill(email);

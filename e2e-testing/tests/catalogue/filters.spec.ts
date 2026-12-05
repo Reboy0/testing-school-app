@@ -1,6 +1,6 @@
 import { SEEDED_CATEGORY_WITH_TWO_PAGES } from "@school/test-data";
-import { expect, test } from "@fixture/test";
-import { listAllProducts } from "@utils/catalogue";
+import { test } from "@fixture/test";
+import { expectedProductNames } from "@utils/catalogue";
 
 const books = SEEDED_CATEGORY_WITH_TWO_PAGES;
 
@@ -12,18 +12,16 @@ test.describe("Catalogue filters", () => {
     api,
   }) => {
     // The oracle comes from the unfiltered catalogue, filtered here by the spec's rules (CAT-02, CAT-03, CAT-05).
-    const expected = (await listAllProducts(api))
-      .filter((p) => p.name.toLowerCase().includes("table") && p.categories.some((c) => c.slug === "furniture"))
-      .map((p) => p.name)
-      .sort();
-    expect(expected.length, "the seed has furniture whose name contains 'table'").toBeGreaterThan(0);
+    const expected = await expectedProductNames(
+      api,
+      (p) => p.name.toLowerCase().includes("table") && p.categories.some((c) => c.slug === "furniture"),
+    );
 
     await catalogue.open();
     await catalogue.filterByCategory("Furniture", "furniture");
     await catalogue.search("TABLE");
 
-    // The response is in; the list re-renders right after it, so the shown names are polled until they settle.
-    await expect.poll(async () => (await catalogue.shownProductNames()).sort()).toEqual(expected);
+    await catalogue.expectShownProducts(expected);
   });
 
   // Known defect: Catalogue keeps its page when the filters change (apps/web/components/Catalogue.tsx).

@@ -49,6 +49,11 @@ export class Catalogue extends AppPage {
     return this.products.getByRole("heading").allTextContents();
   }
 
+  /** Exactly these products are shown (in any order); polled, because the list re-renders after each response. */
+  async expectShownProducts(names: string[]): Promise<void> {
+    await expect.poll(async () => (await this.shownProductNames()).sort(), { timeout: CATALOGUE_TIMEOUT }).toEqual([...names].sort());
+  }
+
   async expectProductPrice(name: string, price: string): Promise<void> {
     await expect(this.productCard(name)).toContainText(price);
   }

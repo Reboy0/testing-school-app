@@ -1,14 +1,17 @@
 import { expect, type APIResponse, type BrowserContext, type Page } from "@playwright/test";
 import { API_URL } from "@env";
 
-/** The refresh token the browser holds right now (an HttpOnly cookie set by the API), or undefined when signed out. */
-export async function browserRefreshToken(context: BrowserContext): Promise<string | undefined> {
-  return (await context.cookies(API_URL)).find((c) => c.name === "refresh_token")?.value;
+/** The refresh token the signed-in browser holds (an HttpOnly cookie set by the API); fails if it holds none. */
+export async function expectBrowserRefreshToken(context: BrowserContext): Promise<string> {
+  const token = (await context.cookies(API_URL)).find((c) => c.name === "refresh_token")?.value;
+  expect(token, "the signed-in browser holds a refresh token").toBeDefined();
+  return token!;
 }
 
-/** Presents a refresh token to the API the way the browser would, bound to this page's context. */
-export function presentRefreshToken(page: Page, token: string): Promise<APIResponse> {
-  return page.request.post(`${API_URL}/auth/refresh`, { headers: { Cookie: `refresh_token=${token}` } });
+/** AUTH-05/09: presenting this refresh token, the way the browser would, is refused with 401. */
+export async function expectRefreshTokenRefused(page: Page, token: string): Promise<void> {
+  const res: APIResponse = await page.request.post(`${API_URL}/auth/refresh`, { headers: { Cookie: `refresh_token=${token}` } });
+  expect(res.status(), "POST /auth/refresh with the token held before signing out").toBe(401);
 }
 
 /**
