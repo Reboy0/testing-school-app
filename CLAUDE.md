@@ -22,6 +22,7 @@ A file with any other name or in any other folder never runs, and `pnpm t:plan` 
   - `@school/db-client` (`packages/db-client`): the generic `Db` (`query`, `withTransaction`, `ping`, `close`) and `queries/*` functions that take `db` first. It reads no environment: the caller passes its connection string.
 - **E2E** (`building-playwright-test-framework`): page objects in `e2e-testing/app/page/` behind the `Application` facade, fixtures in `fixture/test.ts` (`db`, `api` per worker; `createdUser`, `app`, `unauthorizedApp` per test). The app has no `data-testid`s and is not changed for tests, so locators use roles and labels. Signed-in tests start through the `app` fixture (sign-in via `page.request`); only `tests/auth` walks the login form.
 - **Frontend** (`testing-frontend-components`): the real components and providers (`#test/render`), only the network faked with MSW (`#test/api-mock`, `mockApi()`); every request a test triggers is declared and asserted.
+  Specs import `test` from `#test/test` and start from its fixtures: `visitor` / `signedIn` (session and cart answered), `user` (userEvent), and one object per form or component under test (`registerForm`, in `test/components/`). That object renders the component and is the only place that locates its elements; specs never call `getByLabelText` or other queries for a field the object already exposes.
 
 Tests, fixtures, helpers and runner configs import through aliases (`@test/*`, `@src/*`, `@/*`, `@app/*`, `@fixture/*`, `#test/*`, `@env`), never `./` or `../`. `pnpm lint` enforces it.
 
