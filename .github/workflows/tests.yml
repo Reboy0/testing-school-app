@@ -7,6 +7,25 @@ on:
   push:
     branches: [main]
   pull_request:
+  # Actions → Tests → "Run workflow": run all suites or one, with the E2E scope and browser of your choice.
+  # plan and static always run first, as on every push.
+  workflow_dispatch:
+    inputs:
+      suite:
+        description: Which tests to run
+        type: choice
+        options: [all, backend-unit, frontend, api, e2e]
+        default: all
+      e2e_scope:
+        description: "E2E: smoke (@smoke only) or full (every E2E test)"
+        type: choice
+        options: [full, smoke]
+        default: full
+      browser:
+        description: "E2E: the browser to run in"
+        type: choice
+        options: [all, chromium, firefox, webkit]
+        default: all
 
 concurrency:
   group: tests-${{ github.ref }}
@@ -40,6 +59,8 @@ jobs:
 
   backend-unit:
     needs: [plan, static]
+    # On a manual run, only when this suite (or all) was chosen; on push and pull request, always.
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.suite == 'all' || inputs.suite == 'backend-unit' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -61,6 +82,8 @@ jobs:
 
   frontend:
     needs: [plan, static]
+    # On a manual run, only when this suite (or all) was chosen; on push and pull request, always.
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.suite == 'all' || inputs.suite == 'frontend' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -83,6 +106,8 @@ jobs:
   # The app runs in-process; Postgres comes from testcontainers (hosted runners have Docker), one database per worker.
   api:
     needs: [plan, static]
+    # On a manual run, only when this suite (or all) was chosen; on push and pull request, always.
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.suite == 'all' || inputs.suite == 'api' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -105,13 +130,19 @@ jobs:
   # The whole stack: Postgres as a service, the API and the web app started by Playwright's webServer. One job per
   # browser, running in parallel; inside each, Playwright runs the tests in parallel workers (playwright.config.ts).
   e2e:
-    needs: [backend-unit, frontend, api]
+    needs: [plan, static, backend-unit, frontend, api]
+    # After the suites before it, when none of them failed; a suite left out of a manual run counts as skipped, not
+    # failed, so "Run workflow" with suite e2e runs E2E alone.
+    if: >-
+      ${{ !cancelled() && !contains(needs.*.result, 'failure')
+      && (github.event_name != 'workflow_dispatch' || inputs.suite == 'all' || inputs.suite == 'e2e') }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        browser: [chromium, firefox, webkit]
+        # Every browser, or the one chosen on a manual run.
+        browser: ${{ fromJSON((inputs.browser && inputs.browser != 'all') && format('["{0}"]', inputs.browser) || '["chromium","firefox","webkit"]') }}
     name: e2e (${{ matrix.browser }})
     services:
       postgres:
@@ -140,8 +171,10 @@ jobs:
           pnpm --filter @school/api exec prisma migrate deploy
           pnpm --filter @school/api exec tsx prisma/seed.ts
       - run: pnpm --filter e2e-testing exec playwright install --with-deps ${{ matrix.browser }}
-      # Pull requests run the @smoke subset; main runs everything.
-      - run: pnpm ${{ github.event_name == 'pull_request' && 't:e2e:smoke' || 't:e2e' }} --project=${{ matrix.browser }}
+      # Pull requests run the @smoke subset, main runs everything, a manual run runs the scope chosen.
+      - run: >-
+          pnpm ${{ (github.event_name == 'pull_request' || inputs.e2e_scope == 'smoke') && 't:e2e:smoke' || 't:e2e' }}
+          --project=${{ matrix.browser }}
       - name: Test results
         if: ${{ !cancelled() }}
         run: node scripts/junit-summary.mjs e2e-testing/test-results/junit.xml "E2E tests (${{ matrix.browser }})"
